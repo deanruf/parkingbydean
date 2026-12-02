@@ -1,7 +1,7 @@
 {
  "name": "Parking by Dean",
  "short_name": "Parking",
- "description": "Freie Parkplätze in der Stadt Zürich: Parkhäuser live, Strassenparkplätze und Preisvergleich.",
+ "description": "Freie Parkplätze in der Schweiz: Parkhäuser live, P+Rail, Strassenparkplätze in Zürich und Preisvergleich.",
  "lang": "de-CH",
  "start_url": "./",
  "scope": "./",

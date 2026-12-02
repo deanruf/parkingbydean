@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: data
   cancel-in-progress: false
@@ -26,6 +27,7 @@ jobs:
         continue-on-error: true
         run: python scripts/cities.py out
       - name: Freie Plätze speichern
+        continue-on-error: true
         run: python scripts/collect.py out
       - name: P+Rail
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/prail.json') == ''
@@ -34,10 +36,38 @@ jobs:
       - name: Tarife abgleichen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tariffs.json') == ''
         run: python scripts/tariffs.py out
+      - name: Tarife Basel, Bern, St. Gallen
+        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tar_ch.json') == ''
+        continue-on-error: true
+        run: python scripts/tarch.py out
       - name: Anlässe holen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/events.json') == ''
         continue-on-error: true
         run: python scripts/events.py out
+      - name: Zustand prüfen
+        id: health
+        continue-on-error: true
+        run: python scripts/health.py out
+      - name: Hinweis bei Ausfall
+        if: steps.health.outputs.bad == '1'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ steps.health.outputs.body }}
+        run: |
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --label datenquelle --state open --json number -q '.[0].number')
+          if [ -z "$n" ]; then
+            gh label create datenquelle -R "$GITHUB_REPOSITORY" --color B60205 --description "Automatischer Hinweis: Datenquelle liefert nicht" 2>/dev/null || true
+            gh issue create -R "$GITHUB_REPOSITORY" --title "Datenquelle ausgefallen" --label datenquelle --body "$BODY"
+          fi
+      - name: Entwarnung
+        if: steps.health.outputs.bad == '0'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --label datenquelle --state open --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Alle Datenquellen liefern wieder."; fi
       - name: Speichern
         run: |
           cd out

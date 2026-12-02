@@ -1,0 +1,21 @@
+name: App prüfen
+on:
+  push:
+    branches: [main]
+    paths: ['index.html','core.js','street.js','ev.js','moto.js','sw.js','scripts/smoke.py','.github/workflows/test.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - name: App starten und durchklicken
+        run: python scripts/smoke.py

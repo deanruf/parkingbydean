@@ -36,4 +36,12 @@ for f in json.loads(raw)['features']:
       'lat':round(lat,6),'lng':round(lng,6),'cap':cap,'pr':pr,'lv':p.get('currentEstimatedOccupancyLevel'),'fc':fc,
 'hrs':None if ot.get('operatingFrom')==ot.get('operatingTo') else [ot.get('operatingFrom','')[:5],ot.get('operatingTo','')[:5]]})
 json.dump({'at':datetime.date.today().isoformat(),'p':out},open(os.path.join(OUT,'prail.json'),'w'),ensure_ascii=False,separators=(',',':'))
-print('P+Rail',len(out),sum(1 for x in out if x['fc']))
+# Kacheln à 0.5°, damit die App nur lädt, was sie gerade braucht (prail.json bleibt für ältere App-Versionen)
+import math,shutil
+TD=os.path.join(OUT,'prail_t');shutil.rmtree(TD,ignore_errors=True);os.makedirs(TD)
+tiles={}
+for x in out:
+    k=f"{math.floor(x['lat']*2)/2:.1f}_{math.floor(x['lng']*2)/2:.1f}";tiles.setdefault(k,[]).append(x)
+for k,v in tiles.items():json.dump({'at':datetime.date.today().isoformat(),'p':v},open(os.path.join(TD,k+'.json'),'w'),ensure_ascii=False,separators=(',',':'))
+json.dump({'at':datetime.date.today().isoformat(),'t':{k:len(v) for k,v in tiles.items()}},open(os.path.join(OUT,'prail_idx.json'),'w'),separators=(',',':'))
+print('P+Rail',len(out),sum(1 for x in out if x['fc']),'Kacheln',len(tiles))

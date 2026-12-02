@@ -6,9 +6,13 @@ OUT=sys.argv[1] if len(sys.argv)>1 else 'out';os.makedirs(OUT,exist_ok=True)
 TZ=ZoneInfo('Europe/Zurich');now=datetime.datetime.now(TZ)
 def iso(dt):return dt.astimezone(TZ).isoformat(timespec='minutes')
 res={'at':iso(now),'c':{}}
+import time
 def city(key,name,fn):
-    try:lots=fn();res['c'][key]={'n':name,'lots':lots};print(name,len(lots))
-    except Exception as e:print('fehlt',name,repr(e)[:200])
+    for attempt in (1,2):
+        try:lots=fn();res['c'][key]={'n':name,'lots':lots};res.setdefault('ok',[]).append(key);print(name,len(lots));return
+        except Exception as e:
+            print('fehlt' if attempt==2 else 'nochmals',name,repr(e)[:200])
+            if attempt==1:time.sleep(5)
 def dur(s):
     s=s.lower().strip();m=re.match(r'^(\d+(?:[.,]\d+)?)\s*(h|std|min)',s)
     if not m:return None
@@ -64,10 +68,46 @@ def basel():
         return {'id':'bs:'+str(r.get('id') or r.get('name')),'n':re.sub(r'^Parkhaus\s+','',r.get('name') or ''),'a':(r.get('address') or '')+', Basel','lat':g.get('lat'),'lng':g.get('lon'),
                 't':r.get('total'),'f':r.get('free') if st in('open','offen','') else None,'s':'open' if st in('open','offen','') else 'closed','ts':r.get('published')}
     return [x for x in ods('https://data.bs.ch','100088',None,m) if x['lat']]
-city('basel','Basel',basel);city('bern','Bern',bern);city('stgallen','St. Gallen',stgallen);city('zug','Zug',zug)
+def genf():
+    d=json.loads(get('https://vector.sitg.ge.ch/arcgis/rest/services/Hosted/Parkings_LAST/FeatureServer/0/query?where=1%3D1&outFields=id,nom,capacite,placedisponible,date,etat&outSR=4326&f=json'))
+    out=[]
+    for f in d.get('features',[]):
+        a=f['attributes'];g=f.get('geometry') or {}
+        if a.get('id') in (None,-1) or not a.get('capacite') or g.get('x') is None:continue
+        ts=iso(datetime.datetime.fromtimestamp(a['date']/1000,TZ)) if a.get('date') else None
+        st='open' if a.get('etat')==1 else 'closed'
+        out.append({'id':'ge:'+str(a['id']),'n':a['nom'],'a':'Genève','lat':round(g['y'],6),'lng':round(g['x'],6),'t':a['capacite'],
+                    'f':min(a['placedisponible'],a['capacite']) if st=='open' and a.get('placedisponible') is not None else None,'s':st,'ts':ts})
+    return out
+def luzern():
+    cfg=get('https://www.pls-luzern.ch/themes/New_pls-luzern/js/parkingConfig.js').decode('utf-8','replace')
+    pos={}
+    for code,body in re.findall(r"\b([A-Z]{2,3}\d{0,2}):\s*\{([^}]*)\}",cfg):
+        m=dict(re.findall(r"(description|lat|lng|url):\s*'([^']*)'",body))
+        if 'lat' in m and 'lng' in m:pos[code]=m
+    d=json.loads(get('https://info.pls-luzern.ch/TeqParkingWS/GetFreeParks'))['data']['parkings']
+    out=[]
+    for code,x in d.items():
+        p=pos.get(code)
+        if not p or not x.get('capacity'):continue
+        st='open' if x.get('opened') and not x.get('maintenance') else 'closed'
+        out.append({'id':'lu:'+code.lower(),'n':p.get('description') or x.get('description'),'a':'Luzern','lat':float(p['lat']),'lng':float(p['lng']),'t':x['capacity'],
+                    'f':x.get('vacancy') if st=='open' else None,'s':st,'ts':x.get('datestamp')})
+    return out
+city('basel','Basel',basel);city('genf','Genève',genf);city('luzern','Luzern',luzern);city('bern','Bern',bern);city('stgallen','St. Gallen',stgallen);city('zug','Zug',zug)
 prev={}
 try:prev=json.load(open(os.path.join(OUT,'live_ch.json'))).get('c',{})
 except Exception:pass
+tarch={}
+try:tarch=json.load(open(os.path.join(OUT,'tar_ch.json')))
+except Exception:pass
+for c in res['c'].values():                     # Tarife, Höhe, Öffnungszeiten aus dem nächtlichen Abgleich (scripts/tarch.py)
+    for l in c['lots']:
+        t=tarch.get(l['id'])
+        if not t:continue
+        for k in ('tar','alt','hrs','raw'):
+            if t.get(k) and not l.get(k):l[k]=t[k]
+        if t.get('h') and not l.get('h'):l['h']=t['h']
 for k,v in prev.items():                       # Stadt nicht erreichbar: letzten Stand behalten (wird in der App als veraltet erkannt)
     if k not in res['c']:res['c'][k]=v
 json.dump(res,open(os.path.join(OUT,'live_ch.json'),'w'),ensure_ascii=False,separators=(',',':'))
