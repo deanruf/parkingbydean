@@ -23,6 +23,18 @@ for link,desc,pub in re.findall(r'<link>(.*?)</link>\s*<description>(.*?)</descr
         S['e'][m.group(1)]=[round(e[0]+(abs(free-v[0])-e[0])/ke,1),e[1]+1]            # gleitender Mittelwert über ca. 12 Wochen
     v=[round(v[0]+(free-v[0])/k,1),v[1]+1,round(v[2]+((1 if free<=5 else 0)-v[2])/k,3)]
     g[str(slot)]=v;n+=1
+# weitere Städte (aus cities.py, alle 15 Min.)
+try:
+    LC=json.load(open(os.path.join(OUT,'live_ch.json')))
+    for city in LC.get('c',{}).values():
+        for lot in city.get('lots',[]):
+            if lot.get('f') is None:continue
+            free=int(lot['f']);g=S['g'].setdefault(lot['id'],{})
+            v=g.get(str(slot),[free,0,0]);k=min(v[1]+1,12)
+            if v[1]>=4:
+                e=S.setdefault('e',{}).get(lot['id'],[0,0]);ke=min(e[1]+1,200);S['e'][lot['id']]=[round(e[0]+(abs(free-v[0])-e[0])/ke,1),e[1]+1]
+            g[str(slot)]=[round(v[0]+(free-v[0])/k,1),v[1]+1,round(v[2]+((1 if free<=5 else 0)-v[2])/k,3)];n+=1
+except FileNotFoundError:pass
 S['runs']+=1;S['since']=S['since'] or now.isoformat(timespec='minutes');S['at']=now.isoformat(timespec='minutes')
 json.dump(S,open(P,'w'),separators=(',',':'))
 print('garages',n,'slot',slot)

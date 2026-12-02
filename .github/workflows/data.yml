@@ -22,8 +22,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Weitere Städte
+        continue-on-error: true
+        run: python scripts/cities.py out
       - name: Freie Plätze speichern
         run: python scripts/collect.py out
+      - name: P+Rail
+        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/prail.json') == ''
+        continue-on-error: true
+        run: python scripts/prail.py out
       - name: Tarife abgleichen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tariffs.json') == ''
         run: python scripts/tariffs.py out

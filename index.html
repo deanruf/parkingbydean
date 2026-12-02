@@ -5,6 +5,16 @@
 <title>Parking by Dean · Zürich</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#06142B">
+<meta name="description" content="Freie Parkplätze in Zürich und der ganzen Schweiz: Parkhäuser live, Strassenparkplätze, P+Rail, Ladestationen und Preisvergleich.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Parking by Dean">
+<meta property="og:title" content="Parking by Dean – freie Parkplätze, live">
+<meta property="og:description" content="Parkhäuser live, Strassenparkplätze, P+Rail und Preisvergleich für Zürich und die Schweiz.">
+<meta property="og:url" content="https://parkbydean.ch/">
+<meta property="og:image" content="https://parkbydean.ch/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_CH">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -197,6 +207,13 @@ input{font:inherit;color:inherit}
 #intro .bt{display:flex;gap:8px}
 #intro .bt button{flex:1;height:48px;border-radius:24px;font-size:15px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--line)}
 #intro .bt button.pri{background:var(--blue);color:var(--night);border-color:transparent}
+.prm{transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;height:20px;padding:0 6px;border-radius:6px;background:rgba(6,20,43,.92);border:1.5px solid var(--c);color:var(--ice);font:700 10px/1 var(--disp);box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}
+.prm b{color:var(--snow);font-size:11px}
+.prm.sel{background:var(--c);color:var(--night)}.prm.sel b{color:var(--night)}
+.parkbtn.share{border-color:var(--line);color:var(--snow)}
+.favbtn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:var(--ice);font-size:12px;min-height:28px}
+.favbtn[aria-pressed=true]{color:var(--gold)}
+#results .fh{padding:10px 16px 4px;font-size:12px;font-weight:600;color:var(--gold)}
 .note{font-size:12px;line-height:1.5;color:var(--dim);margin:18px 2px 0}
 .note a{color:var(--ice)}
 
@@ -257,7 +274,7 @@ details[open] summary svg{transform:rotate(180deg)}
   <div class="searchrow">
     <label class="search glass" id="searchbox">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#6EA8FF" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 3.5 3.5"/></svg>
-      <input id="q" type="text" inputmode="search" placeholder="Wohin in Zürich?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Ziel suchen">
+      <input id="q" type="text" inputmode="search" placeholder="Wohin?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Ziel suchen">
       <button class="x" id="qx" aria-label="Ziel löschen"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
     </label>
     <button class="rbtn glass" id="loc" aria-label="Mein Standort"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M17 3 3 9l6 2 2 6 6-14Z"/></svg></button>
@@ -289,6 +306,8 @@ details[open] summary svg{transform:rotate(180deg)}
 <script src="vendor/leaflet-maplibre-gl.js"></script>
 <script src="core.js"></script>
 <script>
+let LANG=(()=>{try{return JSON.parse(localStorage.getItem('pz.lang'))}catch(e){return null}})()||((navigator.language||'de').toLowerCase().startsWith('de')?'de':'en');
+
 (()=>{'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -305,7 +324,7 @@ function loadScript(src){return new Promise((ok,no)=>{const x=document.createEle
 
 /* ---------- state ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('pz.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pz.'+k,JSON.stringify(v))}catch(e){}}};
-const S={dur:store.get('dur',2),sort:store.get('sort','near'),filt:Object.assign({g:true,b:true,w:true,h:false,e:false},store.get('filt',{})),stats:null,tarAt:null,ev:null,evAt:null,events:null,remOpen:false,car:store.get('car',null),ref:null,at:null,rec:null,live:{},liveAt:null,liveErr:false,view:{t:'list'},hist:store.get('hist',{})};
+const S={dur:store.get('dur',2),sort:store.get('sort','near'),filt:Object.assign({g:true,b:true,w:true,h:false,e:false},store.get('filt',{})),stats:null,tarAt:null,ev:null,evAt:null,events:null,remOpen:false,favs:store.get('favs',[]),car:store.get('car',null),ref:null,at:null,rec:null,live:{},liveAt:null,liveErr:false,view:{t:'list'},hist:store.get('hist',{})};
 if(!DUR_OPTS.includes(S.dur))S.dur=2;
 
 /* ---------- helpers ---------- */
@@ -333,7 +352,7 @@ function gPrice(g,h,t0){if(!g.tar)return null;const mins={},start=t0.getTime(),t
   if(g.tar.cap!=null)v=Math.min(v,g.tar.cap*Math.ceil(h/24));
   const pl=Object.entries(parts).map(([n,hh])=>({n,h:hh}));
   return{v:Math.round(v*100)/100,parts:pl,approx:pl.length>0,closed:!isOpen(g,t0)}}
-const fmtP=p=>p==null?'Tarif unbekannt':(p.approx&&p.v>0?'ca. ':'')+fmtCHF(p.v);
+const fmtP=p=>p==null?'Tarif vor Ort':(p.approx&&p.v>0?'ca. ':'')+fmtCHF(p.v);
 function cost(t,h){
   if(!t)return null;const s=t.steps||[];let v=null;
   for(const [d,p] of s){if(h<=d+1e-9){v=p;break}}
@@ -342,7 +361,7 @@ function cost(t,h){
     else v=t.cap??last[1]}
   if(t.cap!=null)v=Math.min(v,t.cap);return v}
 function level(g){const L=S.live[g.id];if(!L||L.free==null)return{k:'none',c:'var(--none)',txt:L&&L.state==='closed'?'zu':'?'};
-  if(L.ts&&Date.now()-L.ts>30*6e4)return{k:'none',c:'var(--none)',txt:String(L.free),stale:L.ts,r:null};
+  if(L.ts&&Date.now()-L.ts>(g.src==='ch'?50:30)*6e4)return{k:'none',c:'var(--none)',txt:String(L.free),stale:L.ts,r:null};
   const cap=g.kurz||g.total,r=cap&&L.free<=cap?L.free/cap:null;
   const k=L.free<=0?'full':(L.free<=10||(r!=null&&r<.1))?'low':'ok';
   return{k,c:`var(--${k})`,txt:String(L.free),r}}
@@ -401,7 +420,7 @@ function near(lat,lng,r){const out=[];if(!streetReady)return out;const dLat=r/11
   return out}
 
 /* ---------- map ---------- */
-const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:12,maxZoom:19,maxBounds:[[47.28,8.36],[47.48,8.72]],maxBoundsViscosity:.8,zoomSnap:.5,tap:false}).setView(store.get('c',CENTER),store.get('z',14.5));
+const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:7,maxZoom:19,maxBounds:[[45.6,5.6],[48.1,10.8]],maxBoundsViscosity:.8,zoomSnap:.5,tap:false}).setView(store.get('c',CENTER),store.get('z',14.5));
 map.attributionControl.setPrefix('');
 function rasterBase(){L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg',{maxNativeZoom:18,maxZoom:19,className:'base',attribution:'Karte © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> · Daten: Stadt Zürich'}).addTo(map)}
 let glOK=false;try{const cv=document.createElement('canvas');glOK=!!(window.maplibregl&&L.maplibreGL&&(cv.getContext('webgl2')||cv.getContext('webgl')))}catch(e){}
@@ -442,7 +461,7 @@ function drawExtra(){xLayer.clearLayers();if(!S.filt.g||map.getZoom()<13.5){xLay
   xLayer.addTo(map)}
 function evCount(st){let a=0,o=0,x=0,u=0;for(const id of st.e){const v=S.ev&&S.ev[id];if(v==='Available')a++;else if(v==='Occupied'||v==='Reserved')o++;else if(v==='OutOfService')x++;else u++}return{a,o,x,u,n:st.e.length}}
 function drawEv(){eLayer.clearLayers();if(!S.filt.e||!window.EVS||(map.getZoom()<14&&S.view.t!=='ev')){eLayer.remove();return}
-  window.EVS.forEach((st,i)=>{const c=evCount(st),sel=S.view.t==='ev'&&S.view.i===i,col=!S.ev?'var(--dim)':c.a>0?'var(--ok)':c.o>0?'var(--full)':'var(--dim)';
+  const bb=map.getBounds().pad(.3);window.EVS.forEach((st,i)=>{const sel=S.view.t==='ev'&&S.view.i===i;if(!sel&&!bb.contains([st.lat,st.lng]))return;const c=evCount(st),col=!S.ev?'var(--dim)':c.a>0?'var(--ok)':c.o>0?'var(--full)':'var(--dim)';
     eLayer.addLayer(L.marker([st.lat,st.lng],{icon:L.divIcon({className:'',html:`<div class="em${sel?' sel':''}" style="--c:${col}">${BOLT}<b class="num">${S.ev?c.a:st.e.length}</b></div>`,iconSize:[0,0]}),keyboard:false,zIndexOffset:sel?900:-60}).on('click',()=>openEv(i,true)))});
   eLayer.addTo(map)}
 let evT=null;
@@ -454,6 +473,7 @@ async function loadEvStatus(){try{const d=await(await fetch(EV_STATUS,{cache:'no
 function drawCar(){if(carMark){carMark.remove();carMark=null}
   if(S.car)carMark=L.marker([S.car.lat,S.car.lng],{icon:L.divIcon({className:'',html:'<div class="carm"><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 10.5V8l1.6-3.6A1.5 1.5 0 0 1 5.5 3.5h5a1.5 1.5 0 0 1 1.4.9L13.5 8v2.5M2.5 10.5h11M2.5 10.5V12.5h2v-2M13.5 10.5v2h-2v-2"/></svg>Auto</span></div>',iconSize:[0,0]}),interactive:false,zIndexOffset:800}).addTo(map)}
 let refMark=null,spotMark=null;
+map.on('moveend',()=>{drawPr();if(S.filt.e)drawEv()});
 function drawRef(){if(refMark){refMark.remove();refMark=null}
   if(S.ref)refMark=L.marker([S.ref.lat,S.ref.lng],{icon:L.divIcon({className:'',html:`<div class="pin${S.ref.gps?' me':''}"></div>`,iconSize:[0,0]}),interactive:false,zIndexOffset:500}).addTo(map)}
 function setSpot(i){if(spotMark){spotMark.remove();spotMark=null}
@@ -476,11 +496,11 @@ async function loadStats(){try{const r=await fetch(RAW_DATA+'stats.json',{cache:
 async function loadTariffs(){try{const r=await fetch(RAW_DATA+'tariffs.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();S.tarAt=d.at||null;
     for(const g of GARAGES){const t=d.g&&d.g[g.id];if(!t||!t.changed)continue;g.changed=t.since||d.at;if(t.raw)g.raw=t.raw;if(t.tar)g.tar=t.tar;delete g.alt}
     if(S.view.t==='list')renderDyn();else render(true)}catch(e){}}
-async function loadEvents(){try{const r=await fetch(RAW_DATA+'events.json',{cache:'no-cache'});if(!r.ok)return;S.events=(await r.json()).hs||[];if(S.view.t==='list')renderDyn();else if(S.view.t==='g')render(true)}catch(e){}}
-const HS=[47.41157,8.55193];
-function eventAt(lat,lng,t){if(!S.events||dist(lat,lng,HS[0],HS[1])>1600)return null;const tt=t.getTime();
-  for(const e of S.events){const st=new Date(e.s).getTime();if(tt>=st-150*6e4&&tt<=st+240*6e4)return e}return null}
-function evtHTML(g,t){const e=eventAt(g.lat,g.lng,t);return e?`<div class="evt"><b>Anlass im Hallenstadion:</b> ${esc(e.t)}, ${new Date(e.s).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'numeric'})} ${hhmm(new Date(e.s))} Uhr. Parkhäuser in Oerlikon sind dann oft voll, plane Reserve ein.</div>`:''}
+async function loadEvents(){try{const r=await fetch(RAW_DATA+'events.json',{cache:'no-cache'});if(!r.ok)return;const ej=await r.json();S.events={hs:ej.hs||[],ar:ej.ar||[]};if(S.view.t==='list')renderDyn();else if(S.view.t==='g')render(true)}catch(e){}}
+const VENUES=[{k:'hs',n:'Hallenstadion',a:'Oerlikon',p:[47.41157,8.55193]},{k:'ar',n:'Swiss Life Arena',a:'Altstetten',p:[47.3945,8.48022]}];
+function eventAt(lat,lng,t){if(!S.events)return null;const tt=t.getTime();
+  for(const V of VENUES){if(dist(lat,lng,V.p[0],V.p[1])>1600)continue;for(const e of S.events[V.k]||[]){const st=new Date(e.s).getTime();if(tt>=st-150*6e4&&tt<=st+240*6e4)return Object.assign({v:V},e)}}return null}
+function evtHTML(g,t){const e=eventAt(g.lat,g.lng,t);return e?`<div class="evt"><b>Anlass ${e.v.k==='hs'?'im':'in der'} ${e.v.n}:</b> ${esc(e.t)}, ${new Date(e.s).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'numeric'})} ${hhmm(new Date(e.s))} Uhr. Parkplätze in ${e.v.a} sind dann oft voll, plane Reserve ein.</div>`:''}
 function anomHTML(g){if(later())return '';const L=S.live[g.id],f=fc(g,new Date());if(!L||L.free==null||!f)return '';const d=f.free-L.free,cap=g.kurz||g.total||100;
   if(d>Math.max(25,cap*.2))return `<div class="warnbox">Heute ist es deutlich voller als üblich: jetzt ${L.free} frei, sonst um diese Zeit etwa ${f.free}.</div>`;
   if(-d>Math.max(25,cap*.2))return `<p class="fc">Heute ist es leerer als üblich: jetzt ${L.free} frei, sonst etwa ${f.free}.</p>`;return ''}
@@ -499,6 +519,42 @@ function chartHTML(g,t){const G=S.stats&&S.stats.g&&S.stats.g[g.id],cap=g.kurz||
   const bars=vals.map((v,i)=>v==null?'':`<rect x="${i*7+.5}" y="${60-Math.max(2,v*58)}" width="6" height="${Math.max(2,v*58)}" rx="1.5" fill="${i===cur?'var(--blue)':v>.92?'rgba(255,127,127,.75)':v>.75?'rgba(226,190,115,.7)':'rgba(169,182,211,.45)'}"/>`).join('');
   const f=fc(g,t);return `<div class="chart"><svg viewBox="0 0 336 62" role="img" aria-label="Typische Auslastung am ${DAYS[t.getDay()]}">${bars}<line x1="0" y1="60.5" x2="336" y2="60.5" stroke="rgba(255,255,255,.15)"/></svg><div class="ax"><span>0 Uhr</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
   ${f?`<p class="fc">Um ${hhmm(t)} sind am ${DAYS[t.getDay()]} typischerweise <b>etwa ${f.free} Plätze frei</b>${f.pf>.3?`, in ${Math.round(f.pf*100)} von 100 Fällen ist es fast voll`:''}. Grundlage: ${f.n} Messungen${S.stats&&S.stats.e&&S.stats.e[g.id]&&S.stats.e[g.id][1]>=20?`, bisher meist auf ±${Math.max(1,Math.round(S.stats.e[g.id][0]))} Plätze genau`:''}.</p>`:''}`}
+/* ---------- weitere Städte und P+Rail (Datenzweig, alle 15 Min. bzw. täglich) ---------- */
+const CITYURL={bs:'https://www.parkleitsystem-basel.ch/',be:'https://www.parking-bern.ch/',sg:'https://www.stadt.sg.ch/home/verkehr-umwelt-energie/parkieren.html',zg:'https://www.pls-zug.ch/'};
+async function loadCities(){try{const r=await fetch(RAW_DATA+'live_ch.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();
+    for(const c of Object.values(d.c||{}))for(const l of c.lots||[]){if(l.lat==null)continue;let g=GARAGES.find(x=>x.id===l.id);
+      if(!g){g={id:l.id,name:l.n,addr:l.a,lat:l.lat,lng:l.lng,total:l.t||null,kind:'Parkhaus',city:c.n,src:'ch',tar:l.tar||null,h:l.h||null,info:[],raw:[]};GARAGES.push(g)}
+      else{if(l.t)g.total=l.t;if(l.tar)g.tar=l.tar}
+      S.live[l.id]={state:l.s,free:l.s==='open'?l.f:null,ts:l.ts?Date.parse(l.ts):null}}
+    drawGarages();renderHead();if(S.view.t==='list')renderDyn();else if(S.view.t==='g')render(true);tryPending()}catch(e){}}
+let PR=[];const prLayer=L.layerGroup();
+async function loadPrail(){try{const r=await fetch(RAW_DATA+'prail.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();
+    PR=(d.p||[]).filter(p=>!/SBB-intern|Kiss\s*\+?\s*(Rail|Ride)/i.test(p.n)).map(p=>Object.assign(p,{name:p.n.replace(/\s+Parking Parking$/,' Parking'),addr:p.a,isPr:1}));S.prAt=d.at;drawPr();if(S.view.t==='list')renderDyn();else if(S.view.t==='pr')render(true);tryPending()}catch(e){}}
+function prOcc(p,t){if(!p.fc)return null;const row=p.fc[(t.getDay()+6)%7];if(!row)return null;const v=row.split('.')[t.getHours()];return v===''||v==null?null:+v}
+function prLevel(p,t){const o=prOcc(p,t);if(o==null)return{k:'none',c:'var(--none)',txt:'?'};const free=Math.max(0,Math.round(p.cap*(1-o/100))),k=o>=90?'full':o>=70?'low':'ok';
+  return{k,c:`var(--${k})`,txt:String(free),fc:1,r:1-o/100,occ:o}}
+function prPrice(p,h){const m=p.pr;if(!m||!m.s.length)return null;const inc=m.i||60,mins=Math.max(m.mn||0,Math.ceil(h*60/inc-1e-9)*inc);
+  if(m.mx&&mins>m.mx)return{v:null,txt:'max. '+fmtMin(m.mx),parts:[]};let v=0;for(let t=0;t<mins;t+=inc){let pr=0;for(const[st,pp]of m.s)if(t>=st)pr=pp;v+=pr}
+  if(m.d)v=Math.min(v,m.d*Math.ceil(mins/1440));return{v:Math.round(v)/100,parts:[],approx:false}}
+function drawPr(){prLayer.clearLayers();if(!S.filt.g||!PR.length||(map.getZoom()<11&&S.view.t!=='pr')){prLayer.remove();return}
+  const b=map.getBounds().pad(.3),t=when();
+  for(const p of PR){const sel=S.view.t==='pr'&&S.view.id===p.id;if(!sel&&!b.contains([p.lat,p.lng]))continue;const lv=prLevel(p,t);
+    prLayer.addLayer(L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="prm${sel?' sel':''}" style="--c:${lv.c}">P+R${lv.k!=='none'?`<b class="num">~${lv.txt}</b>`:''}</div>`,iconSize:[0,0]}),keyboard:false,zIndexOffset:sel?900:-80}).on('click',()=>openPr(p.id,true)))}
+  prLayer.addTo(map)}
+function prListHTML(rows){if(!rows.length||!S.filt.g)return '';return `<div class="lbl">Bahnhof-Parkplätze <span>P+Rail, Belegung laut SBB-Prognose</span></div>${rows.slice(0,5).map(({g,d,lv,p})=>`<button class="g" data-pr="${g.id}" style="--c:${lv.c}"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${p?(p.v==null?p.txt:fmtCHF(p.v)+' für '+fmtDur(S.dur)):'Tarif vor Ort'} · ${g.cap} Plätze</div></div><div class="f"><b class="num">${lv.k==='none'?'–':'~'+esc(lv.txt)}</b><small class="${lv.fc?'e':''}">${lv.k==='none'?'keine Prognose':'erwartet'}</small></div></button>`).join('')}`}
+function prHTML(p){const t0=when(),lv=prLevel(p,t0),rp=refPoint(),pp=prPrice(p,S.dur),m=p.pr;
+  const day=(t0.getDay()+6)%7,row=p.fc&&p.fc[day]?p.fc[day].split('.'):null;
+  const bars=row?row.map((v,i)=>v===''||v==null?'':`<rect x="${i*14+1}" y="${60-Math.max(2,+v/100*58)}" width="12" height="${Math.max(2,+v/100*58)}" rx="2" fill="${i===t0.getHours()?'var(--blue)':+v>=90?'rgba(255,127,127,.75)':+v>=70?'rgba(226,190,115,.7)':'rgba(169,182,211,.45)'}"/>`).join(''):'';
+  return `<div class="view">${BACK}<div class="kick">${p.t==='PARK_AND_RAIL'?'P+Rail':'Bahnhof-Parkplatz'} · ${esc(p.op||'')}</div><h2 class="dt">${esc(p.name)}</h2><div class="da">${esc(p.addr)} · ${fmtDist(dist(rp.lat,rp.lng,p.lat,p.lng))}</div>
+  <div class="card" style="margin-top:14px"><div class="facts"><div><span>Plätze</span><span class="num">${p.cap}</span></div><div><span>${fmtDur(S.dur)}</span><span class="num">${pp?(pp.v==null?esc(pp.txt):fmtCHF(pp.v)):'–'}</span></div>${m&&m.d?`<div><span>Tageshöchstpreis</span><span class="num">${fmtCHF(m.d/100)}</span></div>`:''}${m&&m.mx&&m.mx<1440?`<div><span>Höchstparkdauer</span><span>${fmtMin(m.mx)}</span></div>`:''}<div><span>Erwartet frei</span><span class="num">${lv.k==='none'?'–':'ca. '+lv.txt}</span></div></div></div>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving" target="_blank" rel="noopener">Route</a><a href="https://app.parking.sbb.ch/appLinks/booking?facilityUuid=${encodeURIComponent(p.u)}" target="_blank" rel="noopener">Ticket (SBB)</a></div>
+  ${parkBtn()}${shareBtn('pr',p.id)}
+  <div class="lbl">So voll ist es am ${DAYS[t0.getDay()]} <span>Prognose der SBB</span></div>${row?`<div class="chart"><svg viewBox="0 0 336 62" role="img" aria-label="Typische Auslastung">${bars}<line x1="0" y1="60.5" x2="336" y2="60.5" stroke="rgba(255,255,255,.15)"/></svg><div class="ax"><span>0 Uhr</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>`:'<p class="fc">Für diesen Parkplatz gibt es keine Prognose der SBB.</p>'}
+  <p class="note">Keine Live-Zahlen: Die SBB veröffentlicht eine Prognose pro Stunde. Bezahlen per P+Rail-App, online oder am Automaten. Daten: SBB, «Bike and Car Parking», Stand ${esc(S.prAt||'')}.</p></div>`}
+function tryPending(){const id=S.pendingP;if(!id)return;
+  if(id.startsWith('pr:')){if(PR.length){S.pendingP=null;openPr(id)}return}
+  if(id.startsWith('x')&&EXTRA.find(x=>x.id===id)){S.pendingP=null;openExtra(id);return}
+  if(GARAGES.find(x=>x.id===id)){S.pendingP=null;openGarage(id);return}}
 /* ---------- live data ---------- */
 async function loadLive(){let ok=false;
   try{const r=await fetch(PLS,{cache:'no-store'});if(!r.ok)throw 0;const doc=new DOMParser().parseFromString(await r.text(),'text/xml');let newest=0;
@@ -518,14 +574,14 @@ function trend(g){const h=S.hist[g.id],L=S.live[g.id];if(!h||!L||L.free==null)re
   if(Math.abs(d)<Math.max(3,(g.kurz||g.total||100)*.02))return{t:'stabil',min};return{t:d<0?'füllt sich':'leert sich',d,min}}
 
 /* ---------- render ---------- */
-function renderHead(){const withData=GARAGES.filter(g=>S.live[g.id]&&S.live[g.id].free!=null),free=withData.filter(g=>S.live[g.id].free>0);
+function renderHead(){const rp0=refPoint(),withData=GARAGES.filter(g=>S.live[g.id]&&S.live[g.id].free!=null&&dist(rp0.lat,rp0.lng,g.lat,g.lng)<8000),free=withData.filter(g=>S.live[g.id].free>0);
   const lv=$('#live');lv.classList.toggle('err',S.liveErr);lv.querySelector('span').textContent=S.liveErr?'offline':S.liveAt?'live · '+hhmm(S.liveAt):'–';
   if(S.view.t!=='list')return;
   const rp=refPoint();$('#h1').textContent=rp.center?'Parking by Dean':rp.gps?'In deiner Nähe':rp.label;
   if(later()&&!S.liveErr&&withData.length){$('#sub').textContent=`Preise für ${fmtWhen(when())} · freie Plätze Stand jetzt`;return}
-  $('#sub').textContent=S.liveErr?'Live-Daten nicht erreichbar. Standorte und Tarife stimmen trotzdem.':withData.length?`${free.length} von ${withData.length} Parkhäusern haben Platz · ${withData.reduce((a,g)=>a+S.live[g.id].free,0).toLocaleString('de-CH')} freie Plätze`:'Lade Live-Daten …'}
+  $('#sub').textContent=S.liveErr?'Live-Daten nicht erreichbar. Standorte und Tarife stimmen trotzdem.':withData.length?`${free.length} von ${withData.length} Parkhäusern haben Platz · ${withData.reduce((a,g)=>a+S.live[g.id].free,0).toLocaleString('de-CH')} freie Plätze`:S.liveAt?'Keine Parkhäuser mit Live-Daten in der Nähe':'Lade Live-Daten …'}
 function segHTML(){return `<div class="seg" role="group" aria-label="Parkdauer">${DUR_OPTS.map(d=>`<button data-dur="${d}" aria-pressed="${d===S.dur}">${d<1?'30 Min.':d+' Std.'}</button>`).join('')}</div>`}
-function streetCard(rp){if(!streetReady)return `<div class="card" style="color:var(--ice);font-size:14px">Strassenparkplätze laden …</div>`;const R=250,ids=near(rp.lat,rp.lng,R);if(!ids.length)return `<div class="card" style="color:var(--ice);font-size:14px">Keine öffentlichen Strassenparkplätze im Umkreis von ${R} m.</div>`;
+function streetCard(rp){if(dist(rp.lat,rp.lng,47.3745,8.539)>9000)return `<div class="card" style="color:var(--ice);font-size:14px">Strassenparkplätze mit Zone und Tarif gibt es bisher nur für die Stadt Zürich.</div>`;if(!streetReady)return `<div class="card" style="color:var(--ice);font-size:14px">Strassenparkplätze laden …</div>`;const R=250,ids=near(rp.lat,rp.lng,R);if(!ids.length)return `<div class="card" style="color:var(--ice);font-size:14px">Keine öffentlichen Strassenparkplätze im Umkreis von ${R} m.</div>`;
   const grp={};for(const i of ids){const c=clsOf(i);if(c===3||c===4)continue;const k=c===5?5:c;(grp[k]=grp[k]||[]).push(i)}
   const rows=[];const now=when();
   for(const c of [0,2,1,5]){const a=grp[c];if(!a)continue;let ok=0,best=null;const durs=new Set();
@@ -542,32 +598,34 @@ function syncWhen(){const w=$('#wtime'),d=$('#wday'),b=document.querySelector('[
 function readWhen(){const w=$('#wtime'),d=$('#wday');if(!w||!d||!w.value)return;const[h,m]=w.value.split(':').map(Number),t=new Date();t.setDate(t.getDate()+(+d.value||0));t.setHours(h,m,0,0);
   S.at=t.getTime()>Date.now()+6e4?t.getTime():null;syncWhen();renderDyn()}
 function pickRec(rows){let best=null;const ok=[];
-  for(const r of rows){const F=later()&&!r.lv.fc;if(!r.p||r.p.closed||(!F&&r.lv.k==='full')||r.d>2000)continue;r.w=Math.max(1,Math.round(r.d*1.25/80));
-    r.sc=r.p.v+r.d*1.25/80+(F?0:(r.lv.k==='low'?3:0)+(r.lv.k==='none'?4:0))+(r.lv.stale?4:0)+(eventAt(r.g.lat,r.g.lng,when())?3:0);r.F=F;ok.push(r);if(!best||r.sc<best.sc)best=r}
+  for(const r of rows){const F=later()&&!r.lv.fc;if(r.p&&r.p.closed||(!F&&r.lv.k==='full')||r.d>2000)continue;if(!r.p&&r.g.src!=='ch')continue;const pv=r.p?r.p.v:Math.min(35,S.dur*3.5)+1;r.w=Math.max(1,Math.round(r.d*1.25/80));
+    r.sc=pv+r.d*1.25/80+(F?0:(r.lv.k==='low'?3:0)+(r.lv.k==='none'?4:0))+(r.lv.stale?4:0)+(eventAt(r.g.lat,r.g.lng,when())?3:0);r.F=F;ok.push(r);if(!best||r.sc<best.sc)best=r}
   if(!best)return null;const nearest=ok.slice().sort((a,b)=>a.d-b.d)[0],F=best.F;let why;
   if(nearest===best)why=F?'Am nächsten beim Ziel.':best.lv.k==='none'?'Am nächsten. Ob es Platz hat, ist gerade nicht bekannt.':best.lv.k==='low'?'Am nächsten, aber es wird knapp.':'Am nächsten und es hat Platz.';
-  else{const diff=nearest.p.v-best.p.v,extra=best.w-nearest.w,far=extra>0?`, dafür ${extra} Min. weiter zu Fuss`:'';
+  else{const diff=nearest.p&&best.p?nearest.p.v-best.p.v:0,extra=best.w-nearest.w,far=extra>0?`, dafür ${extra} Min. weiter zu Fuss`:'';
     why=!F&&nearest.lv.stale?`${nearest.g.name} liegt näher, die letzte Meldung ist aber von ${hhmm(new Date(nearest.lv.stale))}.`:!F&&nearest.lv.k==='low'?`${nearest.g.name} liegt näher, hat aber nur noch ${nearest.lv.txt} ${nearest.lv.txt==='1'?'Platz':'Plätze'} frei.`
       :!F&&nearest.lv.k==='none'?`${nearest.g.name} liegt näher, meldet aber keine Belegung.`
       :diff>=0.5?`CHF ${diff.toFixed(2)} günstiger als ${nearest.g.name}${far}.`:'Bestes Verhältnis von Fussweg und Preis.'}
   return Object.assign(best,{why})}
 function recHTML(r){if(!r)return `<div class="card" style="color:var(--ice);font-size:14px">Im Umkreis von 2 km hat zu dieser Zeit kein Parkhaus Platz.</div>`;
-  const g=r.g;return `<div class="rec"><button class="recmain" data-g="${g.id}"><span class="rn">${esc(g.name)}</span><span class="rs num">${r.w} Min. zu Fuss · ${fmtP(r.p)} für ${fmtDur(S.dur)} · ${later()&&!r.lv.fc?'Belegung dann noch unbekannt':r.lv.stale?'Stand '+hhmm(new Date(r.lv.stale)):r.lv.k==='none'?'Belegung unbekannt':r.lv.fc?'ca. '+esc(r.lv.txt)+' frei erwartet':(later()?'jetzt ':'')+esc(r.lv.txt)+' frei'}</span><span class="rw">${esc(r.why)}${later()&&!r.lv.fc?' Wie voll es dann ist, lässt sich noch nicht sagen.':r.lv.fc?' Erwartung aus der bisherigen Belegung zu dieser Zeit.':''}</span></button>
-  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${gE(g)}&travelmode=driving" target="_blank" rel="noopener">Route starten</a><button data-g="${g.id}">Details</button></div></div>`}
+  const g=r.g,da=r.pr?'data-pr':'data-g';return `<div class="rec"><button class="recmain" ${da}="${g.id}"><span class="rn">${esc(g.name)}</span><span class="rs num">${r.w} Min. zu Fuss · ${fmtP(r.p)} für ${fmtDur(S.dur)} · ${later()&&!r.lv.fc?'Belegung dann noch unbekannt':r.lv.stale?'Stand '+hhmm(new Date(r.lv.stale)):r.lv.k==='none'?'Belegung unbekannt':r.lv.fc?'ca. '+esc(r.lv.txt)+' frei erwartet':(later()?'jetzt ':'')+esc(r.lv.txt)+' frei'}</span><span class="rw">${esc(r.why)}${later()&&!r.lv.fc?' Wie voll es dann ist, lässt sich noch nicht sagen.':r.lv.fc?' Erwartung aus der bisherigen Belegung zu dieser Zeit.':''}</span></button>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${gE(g)}&travelmode=driving" target="_blank" rel="noopener">Route starten</a><button ${da}="${g.id}">Details</button></div></div>`}
 function dynHTML(){const rp=refPoint(),t=when();
-  const rows=GARAGES.map(g=>({g,d:dist(rp.lat,rp.lng,g.lat,g.lng),lv:levelAt(g,t),p:gPrice(g,S.dur,t)}));
-  const rec=pickRec(rows);S.rec=rec?rec.g.id:null;
+  const rows=GARAGES.map(g=>({g,d:dist(rp.lat,rp.lng,g.lat,g.lng),lv:levelAt(g,t),p:gPrice(g,S.dur,t)})).filter(r=>r.d<12000);
+  const prRows=PR.map(p=>({g:p,pr:1,d:dist(rp.lat,rp.lng,p.lat,p.lng),lv:prLevel(p,t),p:prPrice(p,S.dur)})).filter(r=>r.d<3000).sort((a,b)=>a.d-b.d);
+  const rec=pickRec(rows.concat(prRows.filter(r=>r.p&&r.p.v!=null&&r.d<1500)));S.rec=rec?rec.g.id:null;
   if(S.sort==='near')rows.sort((a,b)=>a.d-b.d);
   else if(S.sort==='free')rows.sort((a,b)=>(S.live[b.g.id]?.free??-1)-(S.live[a.g.id]?.free??-1));
   else rows.sort((a,b)=>(a.lv.k==='full')-(b.lv.k==='full')||(a.p?a.p.v:1e9)-(b.p?b.p.v:1e9)||a.d-b.d);
   const ev=eventAt(rp.lat,rp.lng,t);
-  return `${ev?`<div class="evt" style="margin-top:14px"><b>Anlass im Hallenstadion:</b> ${esc(ev.t)} um ${hhmm(new Date(ev.s))} Uhr. Parkhäuser in Oerlikon sind dann oft voll.</div>`:''}<div class="lbl">Empfehlung <span>${rp.center?'für diesen Kartenausschnitt':rp.gps?'für deinen Standort':'für '+esc(rp.label)}</span></div>${recHTML(rec)}
+  return `${ev?`<div class="evt" style="margin-top:14px"><b>Anlass ${ev.v.k==='hs'?'im':'in der'} ${ev.v.n}:</b> ${esc(ev.t)} um ${hhmm(new Date(ev.s))} Uhr. Parkplätze in ${ev.v.a} sind dann oft voll.</div>`:''}<div class="lbl">Empfehlung <span>${rp.center?'für diesen Kartenausschnitt':rp.gps?'für deinen Standort':'für '+esc(rp.label)}${!rp.center&&!rp.gps?`<button class="favbtn" data-fav aria-pressed="${isFav(rp)}" aria-label="Als Favorit speichern"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="${isFav(rp)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.5 9.9 5.6l4.4.5-3.3 3 .9 4.4L8 11.3l-3.9 2.2.9-4.4-3.3-3 4.4-.5z"/></svg>${isFav(rp)?'Favorit':'Merken'}</button>`:''}</span></div>${recHTML(rec)}
   <div class="lbl">Auf der Strasse <span>im Umkreis von 250 m</span></div>${streetCard(rp)}
   <div class="lbl">Parkhäuser <span class="sort" role="group" aria-label="Sortierung">${[['near','Nähe'],['free','Frei'],['price','Preis']].map(([k,x])=>`<button data-sort="${k}" aria-pressed="${S.sort===k}">${x}</button>`).join('')}</span></div>
   ${rows.map(({g,d,lv,p})=>{const L=S.live[g.id];return `<button class="g" data-g="${g.id}" style="--c:${lv.c}"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${p&&p.closed?'zu dieser Zeit geschlossen':p==null?'Tarif unbekannt':fmtP(p)+' für '+fmtDur(S.dur)}</div>${lv.r!=null?`<div class="bar"><i style="width:${Math.max(3,Math.round(lv.r*100))}%"></i></div>`:''}</div><div class="f"><b class="num">${lv.k==='none'&&!lv.stale?'–':(lv.fc?'~':'')+esc(lv.txt)}</b><small class="${lv.fc?'e':''}">${lv.stale?'Stand '+hhmm(new Date(lv.stale)):lv.k==='none'?(L&&L.state==='closed'?'geschlossen':'keine Daten'):lv.fc?'erwartet':lv.k==='full'?'besetzt':lv.now?'frei jetzt':'frei'}</small></div></button>`}).join('')}
-  ${extraHTML(rp)}${evListHTML(rp)}
+  ${rows.length?'':`<div class="card" style="color:var(--ice);font-size:14px">Hier gibt es keine Parkhäuser mit Live-Daten. Live-Daten gibt es für Zürich, Basel, Bern, St. Gallen und Zug.</div>`}
+  ${prListHTML(prRows)}${extraHTML(rp)}${evListHTML(rp)}
   <p class="note">Freie Plätze: Parkleitsystem der Stadt Zürich, laufend aktualisiert. Für Strassenparkplätze gibt es keine Live-Belegung, die Karte zeigt Lage, Zone und Zeitlimit. Preise sind Richtwerte: Nacht-, Sonntags- und Feiertagstarife (Kanton Zürich) sind eingerechnet. Strassentarife stammen aus den Parkuhr-Daten der Stadt. Massgebend sind Parkuhr, Signalisation und Aushang im Parkhaus. Parkhaustarife ${S.tarAt?'zuletzt geprüft am '+new Date(S.tarAt).toLocaleDateString('de-CH'):'Stand 2. Dezember 2026'}.</p>
-  <div class="legal"><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><button data-intro>Kurze Einführung</button></div>`}
+  <div class="legal"><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><button data-intro>Kurze Einführung</button><button data-lang>${LANG==='en'?'Deutsch':'English'}</button></div>`}
 function extraHTML(rp){const xs=EXTRA.map(g=>({g,d:dist(rp.lat,rp.lng,g.lat,g.lng)})).filter(x=>x.d<1500).sort((a,b)=>a.d-b.d).slice(0,6);if(!xs.length||!S.filt.g)return '';
   return `<div class="lbl">Weitere Parkhäuser <span>ohne Live-Daten</span></div>${xs.map(({g,d})=>`<button class="g" data-x="${g.id}" style="--c:var(--dim)"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${g.total} Plätze · Tarif im Aushang</div></div><div class="f"><b class="num">–</b><small>keine Daten</small></div></button>`).join('')}`}
 function evListHTML(rp){if(!S.filt.e||!window.EVS)return '';const xs=window.EVS.map((st,i)=>({st,i,d:dist(rp.lat,rp.lng,st.lat,st.lng),c:evCount(st)})).filter(x=>x.d<1200).sort((a,b)=>(S.ev?(b.c.a>0)-(a.c.a>0):0)||a.d-b.d).slice(0,5);if(!xs.length)return '';
@@ -585,17 +643,18 @@ function garageHTML(g){const L=S.live[g.id],lv=level(g),cap=g.kurz||g.total,C=2*
   const groups=[];let cur=null;for(const line of g.raw.slice(1)){if(/:$|Tarif/.test(line)&&!/CHF/.test(line)){cur={h:line.replace(/:$/,''),l:[]};groups.push(cur)}else{if(!cur){cur={h:'',l:[]};groups.push(cur)}cur.l.push(line)}}
   const rawHTML=groups.map(x=>(x.h?`<li class="h">${esc(x.h)}</li>`:'')+pairUp(x.l).map(l=>`<li>${esc(l)}</li>`).join('')).join('');
   return `<div class="view"><button class="back glass" data-back><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3 4.5 7l4 4"/></svg>Alle Parkplätze</button>
-  <div class="kick">${esc(g.kind)}${g.open?' · '+esc(g.open):''}</div><h2 class="dt">${esc(g.name)}</h2><div class="da">${esc(g.addr)} · ${fmtDist(dist(rp.lat,rp.lng,g.lat,g.lng))} ${rp.center?'von der Kartenmitte':rp.gps?'von dir':'vom Ziel'}</div>
+  <div class="kick">${esc(g.kind)}${g.city?' · '+esc(g.city):''}${g.open?' · '+esc(g.open):''}</div><h2 class="dt">${esc(g.name)}</h2><div class="da">${esc(g.addr)} · ${fmtDist(dist(rp.lat,rp.lng,g.lat,g.lng))} ${rp.center?'von der Kartenmitte':rp.gps?'von dir':'vom Ziel'}</div>
   <div class="card hero"><div class="ring"><svg role="img" aria-label="${lv.k==='none'?'keine Live-Daten':lv.txt+' freie Plätze'}" width="112" height="112" viewBox="0 0 112 112" fill="none"><circle cx="56" cy="56" r="48" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle class="v" cx="56" cy="56" r="48" stroke="${lv.c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,r))}" transform="rotate(-90 56 56)"/></svg><span><b class="num" style="color:${lv.c}">${lv.k==='none'?'–':esc(lv.txt)}</b><small>${lv.k==='none'?'keine Daten':'frei'}</small></span></div>
   <div class="facts"><div><span>Plätze</span><span class="num">${g.total??'–'}${g.kurz?` (${g.kurz} Kurzzeit)`:''}</span></div><div><span>Tendenz</span><span>${tr?esc(tr.t)+(tr.d?` (${tr.d>0?'+':''}${tr.d} in ${tr.min} Min.)`:''):'nach 15 Min.'}</span></div><div><span>Gemeldet</span><span class="num">${L&&L.ts?hhmm(new Date(L.ts))+' Uhr':'–'}</span></div><div><span>${fmtDur(S.dur)}</span><span class="num">${pr&&pr.closed?'geschlossen':fmtP(pr).replace('Tarif unbekannt','–')}</span></div><div><span>Einfahrt</span><span class="num">${g.h?g.h.toFixed(2)+' m':'–'}</span></div></div></div>
-  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${gE(g)}&travelmode=driving" target="_blank" rel="noopener">${g.e?'Zur Einfahrt':'Route'}</a><a href="https://maps.apple.com/?daddr=${gE(g)}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a><a href="${esc(L&&/^https:\/\/www\.pls-zh\.ch\//.test(L.link||'')?L.link:'https://www.pls-zh.ch/')}" target="_blank" rel="noopener">Details</a></div>
-  ${parkBtn()}
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${gE(g)}&travelmode=driving" target="_blank" rel="noopener">${g.e?'Zur Einfahrt':'Route'}</a><a href="https://maps.apple.com/?daddr=${gE(g)}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a><a href="${esc(g.src==='ch'?CITYURL[g.id.slice(0,2)]:L&&/^https:\/\/www\.pls-zh\.ch\//.test(L.link||'')?L.link:'https://www.pls-zh.ch/')}" target="_blank" rel="noopener">Details</a></div>
+  ${parkBtn()}${shareBtn('g',g.id)}
   ${lv.stale?`<div class="warnbox">Die letzte Meldung des Parkhauses ist von ${hhmm(new Date(lv.stale))} Uhr. Die Zahl kann veraltet sein.</div>`:''}${evtHTML(g,t0)}${anomHTML(g)}
   <div class="lbl">So voll ist es ${S.at?'am '+DAYS[t0.getDay()]:'typischerweise'} <span>${S.at?'Ankunft '+hhmm(t0):'heute, '+DAYS[t0.getDay()]}</span></div>${chartHTML(g,t0)}
   ${g.changed?`<div class="warnbox">Der Tarif wurde am ${new Date(g.changed).toLocaleDateString('de-CH')} geändert. Die Preise unten stammen aus dem neuen Aushang, Nacht- und Sonntagstarife sind nicht mehr eingerechnet.</div>`:''}
   ${g.tar?`<div class="lbl">Was kostet es <span>Ankunft ${S.at?fmtWhen(t0):'jetzt'}</span></div><div class="prices">${[1,2,4,8].map(d=>{const v=gPrice(g,d,t0).v;return `<div class="${d===S.dur?'on':''}"><b class="num">${v.toFixed(v%1?2:0)}</b>${d} Std.</div>`}).join('')}</div>${pr&&pr.closed?'<p class="note">Zur gewählten Ankunftszeit ist das Parkhaus laut Betreiber geschlossen.</p>':pr&&pr.parts.length?`<p class="note">Für ${fmtDur(S.dur)} gerechnet mit ${pr.parts.map(x=>fmtDur(Math.round(x.h*4)/4)+' '+esc(x.n)).join(' und ')}${pr.parts.reduce((a,x)=>a+x.h,0)<S.dur-.01?', der Rest zum Normaltarif':''}.</p>`:''}`:''}
   ${rawHTML?`<details class="card" style="margin-top:12px"><summary>Tarif laut Betreiber<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#6EA8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></summary><ul class="raw">${rawHTML}</ul></details>`:'<p class="note">Für dieses Parkhaus liegt kein Tarif vor.</p>'}
   ${g.info&&g.info.length?`<div class="lbl">Gut zu wissen</div><ul class="info">${g.info.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+  ${g.src==='ch'?`<p class="note">Freie Plätze vom Parkleitsystem ${esc(g.city)}, alle 15 Minuten abgefragt.${g.tar?'':' Den Tarif liefert diese Stadt nicht, er steht vor Ort.'}</p>`:''}
   <p class="note">Tendenz vergleicht die Zahlen, seit du die App offen hast. Preise sind Richtwerte, wie genau ein Parkhaus über Tarifwechsel hinweg abrechnet, steht im Aushang.</p></div>`}
 function pairUp(l){const o=[];for(let i=0;i<l.length;i++){if(i+1<l.length&&/^CHF\s*[\d.]+$/.test(l[i+1])&&!/CHF/.test(l[i])){o.push(l[i]+' · '+l[i+1]);i++}else o.push(l[i].replace(/\s*\/\s*CHF/,' · CHF'))}return o}
 function spotHTML(i){const c=clsOf(i),mx=durOf(i),t0=when(),tid=TID[i],T=tid?TAR[tid]:null,p=streetPrice(c,mx,S.dur,t0,tid),u=blueUntil(t0);
@@ -611,12 +670,17 @@ function spotHTML(i){const c=clsOf(i),mx=durOf(i),t0=when(),tid=TID[i],T=tid?TAR
   ${parkBtn()}
   <div class="lbl">So gilt es hier</div><ul class="rules">${rules}</ul>
   <p class="note">Ob der Platz gerade frei ist, weiss niemand: Die Stadt misst die Belegung auf der Strasse nicht. Massgebend ist immer die Signalisation vor Ort.</p></div>`}
+function shareBtn(kind,id){return `<button class="parkbtn share" data-share="${esc(id)}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V2.5M6 5l3-3 3 3M3.5 9v5.5h11V9"/></svg>Teilen</button>`}
+async function shareIt(id){const o=GARAGES.find(x=>x.id===id)||EXTRA.find(x=>x.id===id)||PR.find(x=>x.id===id);const url=location.origin+location.pathname+'?p='+encodeURIComponent(id);
+  const title=(o?o.name:'Parkplatz')+' · Parking by Dean';
+  try{if(navigator.share){await navigator.share({title,text:(o?o.name+': ':'')+'freie Plätze und Preise',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Link kopiert')}catch(e){toast(url)}}
 function parkBtn(){return `<button class="parkbtn" data-park><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2.5 10.5V8l1.6-3.6A1.5 1.5 0 0 1 5.5 3.5h5a1.5 1.5 0 0 1 1.4.9L13.5 8v2.5M2.5 10.5h11M2.5 10.5V12.5h2v-2M13.5 10.5v2h-2v-2"/></svg>Hier parkiert, Auto merken</button>`}
 const BACK=`<button class="back glass" data-back><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3 4.5 7l4 4"/></svg>Alle Parkplätze</button>`;
 const routeActs=(lat,lng)=>`<div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving" target="_blank" rel="noopener">Route</a><a href="https://maps.apple.com/?daddr=${lat},${lng}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a></div>`;
 function xHTML(g){const rp=refPoint();return `<div class="view">${BACK}<div class="kick">Parkhaus · ohne Live-Daten</div><h2 class="dt">${esc(g.name)}</h2><div class="da">${esc(g.addr)} · ${fmtDist(dist(rp.lat,rp.lng,g.lat,g.lng))} ${rp.center?'von der Kartenmitte':rp.gps?'von dir':'vom Ziel'}</div>
   <div class="card" style="margin-top:14px"><div class="facts"><div><span>Öffentliche Plätze</span><span class="num">${g.total}</span></div><div><span>Mit Ladestation</span><span class="num">${g.ev||'–'}</span></div><div><span>Für Gehbehinderte</span><span class="num">${g.hc||'–'}</span></div></div></div>
-  ${routeActs(g.lat,g.lng)}${parkBtn()}
+  ${routeActs(g.lat,g.lng)}${parkBtn()}${shareBtn('x',g.id)}
   <p class="note">Dieses Parkhaus ist nicht am Parkleitsystem angeschlossen: keine Live-Belegung, Tarif und Öffnungszeiten stehen vor Ort. Angaben der Stadt Zürich, die alle zwei Jahre erhoben werden.</p></div>`}
 function evHTML(i){const st=window.EVS[i],c=evCount(st),rp=refPoint();return `<div class="view">${BACK}<div class="kick">Ladestation · ${esc(st.op)}</div><h2 class="dt">${esc(st.name||st.addr||'Ladestation')}</h2><div class="da">${esc(st.addr)} · ${fmtDist(dist(rp.lat,rp.lng,st.lat,st.lng))}</div>
   <div class="evst"><div><b class="num" style="color:var(--ok)">${S.ev?c.a:'–'}</b>frei</div><div><b class="num">${S.ev?c.o:'–'}</b>besetzt</div><div><b class="num">${S.ev?c.x+c.u:'–'}</b>ausser Betrieb / unbekannt</div></div>
@@ -624,13 +688,15 @@ function evHTML(i){const st=window.EVS[i],c=evCount(st),rp=refPoint();return `<d
   ${routeActs(st.lat,st.lng)}${parkBtn()}
   <p class="note">Status live vom Bundesamt für Energie (ich-tanke-strom.ch). Ob man dort auch ohne Laden parkieren darf, steht vor Ort.</p></div>`}
 function render(keepScroll){const b=$('#body'),st=b.scrollTop,v=S.view,prevRec=S.rec,wasOpen=keepScroll&&!!b.querySelector('details[open]');
-  b.innerHTML=v.t==='g'?garageHTML(GARAGES.find(g=>g.id===v.id)):v.t==='spot'?spotHTML(v.i):v.t==='x'?xHTML(EXTRA.find(g=>g.id===v.id)):v.t==='ev'?evHTML(v.i):listHTML();
+  b.innerHTML=v.t==='g'?garageHTML(GARAGES.find(g=>g.id===v.id)):v.t==='spot'?spotHTML(v.i):v.t==='x'?xHTML(EXTRA.find(g=>g.id===v.id)):v.t==='ev'?evHTML(v.i):v.t==='pr'?prHTML(PR.find(p=>p.id===v.id)):listHTML();
   if(wasOpen){const dd=b.querySelector('details');if(dd)dd.open=true}if(S.rec!==prevRec)drawGarages();
   if(keepScroll){b.scrollTop=st;const el=b.firstElementChild;if(el)el.style.animation='none'}else b.scrollTop=0;
-  if(v.t==='list')renderHead();else{$('#h1').textContent={g:'Parkhaus',spot:'Strasse',x:'Parkhaus',ev:'Laden'}[v.t];$('#sub').textContent={g:'Live aus dem Parkleitsystem',spot:'Lage, Zone und Zeitlimit',x:'Angaben der Stadt Zürich',ev:'Status live vom Bund'}[v.t]}}
+  if(v.t==='list')renderHead();else{$('#h1').textContent={g:'Parkhaus',spot:'Strasse',x:'Parkhaus',ev:'Laden',pr:'Bahnhof'}[v.t];$('#sub').textContent={g:v.t==='g'&&GARAGES.find(x=>x.id===v.id)?.src==='ch'?'Parkleitsystem, alle 15 Minuten':'Live aus dem Parkleitsystem',spot:'Lage, Zone und Zeitlimit',x:'Angaben der Stadt Zürich',ev:'Status live vom Bund',pr:'P+Rail, Prognose der SBB'}[v.t]}}
 function openGarage(id,fromMap){const g=GARAGES.find(x=>x.id===id);S.view={t:'g',id};setSpot(null);drawGarages();render();snapTo(1);
   if(!fromMap||!map.getBounds().pad(-.2).contains([g.lat,g.lng]))focusOn(g.lat,g.lng,Math.max(map.getZoom(),15.5))}
 function openSpot(i){S.view={t:'spot',i};setSpot(i);drawGarages();drawExtra();drawEv();render();snapTo(1)}
+function openPr(id,fromMap){const p=PR.find(x=>x.id===id);if(!p)return;S.view={t:'pr',id};setSpot(null);drawGarages();drawExtra();drawEv();drawPr();render();snapTo(1);
+  if(!fromMap||!map.getBounds().pad(-.2).contains([p.lat,p.lng]))focusOn(p.lat,p.lng,Math.max(map.getZoom(),15))}
 function openExtra(id,fromMap){const g=EXTRA.find(x=>x.id===id);S.view={t:'x',id};setSpot(null);drawGarages();drawExtra();drawEv();render();snapTo(1);
   if(!fromMap||!map.getBounds().pad(-.2).contains([g.lat,g.lng]))focusOn(g.lat,g.lng,Math.max(map.getZoom(),15.5))}
 function openEv(i,fromMap){const st=window.EVS[i];S.view={t:'ev',i};setSpot(null);drawGarages();drawExtra();drawEv();render();snapTo(1);
@@ -638,6 +704,7 @@ function openEv(i,fromMap){const st=window.EVS[i];S.view={t:'ev',i};setSpot(null
 function parkHere(){const v=S.view,now=Date.now();let o=null;
   if(v.t==='g'){const g=GARAGES.find(x=>x.id===v.id);o={lat:g.lat,lng:g.lng,label:'Parkhaus '+g.name,end:now+S.dur*36e5,ek:'geplant'}}
   else if(v.t==='x'){const g=EXTRA.find(x=>x.id===v.id);o={lat:g.lat,lng:g.lng,label:'Parkhaus '+g.name,end:now+S.dur*36e5,ek:'geplant'}}
+  else if(v.t==='pr'){const p=PR.find(x=>x.id===v.id);o={lat:p.lat,lng:p.lng,label:'P+Rail '+p.name,end:now+S.dur*36e5,ek:'geplant'}}
   else if(v.t==='ev'){const st=window.EVS[v.i];o={lat:st.lat,lng:st.lng,label:'Ladestation '+(st.name||st.addr),end:now+S.dur*36e5,ek:'geplant'}}
   else if(v.t==='spot'){const i=v.i,c=clsOf(i),mx=durOf(i);o={lat:+LAT[i].toFixed(6),lng:+LNG[i].toFixed(6),label:CLS[c].n};
     if(c===0){o.end=blueUntil(new Date(now)).getTime();o.ek='Parkscheibe'}
@@ -649,7 +716,7 @@ function icsFile(c){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').rep
     'SUMMARY:'+e('Parkzeit läuft ab: '+c.label),'DESCRIPTION:'+e(c.ek+' bis '+hhmm(new Date(c.end))+' Uhr. Gemerkt mit Parking by Dean.'),'GEO:'+c.lat+';'+c.lng,
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e('Parkzeit läuft in 10 Minuten ab'),'TRIGGER;RELATED=END:-PT10M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'})),a=document.createElement('a');a.href=url;a.download='parkzeit.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6e4)}
-function backToList(){S.view={t:'list'};setSpot(null);drawGarages();drawExtra();drawEv();render()}
+function backToList(){S.view={t:'list'};setSpot(null);drawGarages();drawExtra();drawEv();drawPr();render()}
 function focusOn(lat,lng,z){const wide=innerWidth>=900,off=wide?[-216,0]:[0,(innerHeight-sheetY())/2-30];
   const p=map.project([lat,lng],z).add(off);map.flyTo(map.unproject(p,z),z,{duration:.6})}
 
@@ -660,8 +727,11 @@ $('#body').addEventListener('click',e=>{const t=e.target.closest('button,[data-b
   if(t.hasAttribute('data-now')){S.at=null;syncWhen();renderDyn();return}
   if(t.dataset.g){openGarage(t.dataset.g);return}
   if(t.dataset.x){openExtra(t.dataset.x);return}
+  if(t.dataset.pr){openPr(t.dataset.pr);return}
   if(t.dataset.ev!=null){openEv(+t.dataset.ev);return}
   if(t.hasAttribute('data-park')){parkHere();return}
+  if(t.dataset.share){shareIt(t.dataset.share);return}
+  if(t.hasAttribute('data-fav')){toggleFav();return}
   if(t.hasAttribute('data-ics')){if(S.car&&S.car.end)icsFile(S.car);return}
   if(t.hasAttribute('data-rem')){S.remOpen=!S.remOpen;const el=$('#carcard');if(el){const x=document.createElement('div');x.innerHTML=carHTML();el.replaceWith(x.firstElementChild)}return}
   if(t.hasAttribute('data-intro')){showIntro();return}
@@ -670,29 +740,35 @@ $('#body').addEventListener('click',e=>{const t=e.target.closest('button,[data-b
   if(t.id==='streetcard'){const rp=refPoint();if(!S.filt.b&&!S.filt.w){S.filt.b=S.filt.w=true;syncChips();street&&street.redraw();drawQuart()}snapTo(0);map.flyTo([rp.lat,rp.lng],17,{duration:.6})}});
 function syncChips(){document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',!!S.filt[c.dataset.f]));store.set('filt',S.filt)}
 $('#body').addEventListener('change',e=>{if(e.target.id==='wtime'||e.target.id==='wday')readWhen()});
-$('#chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.filt[c.dataset.f]=!S.filt[c.dataset.f];syncChips();const f=c.dataset.f;if(f==='g'){drawGarages();drawExtra()}else if(f==='e'){if(S.filt.e)enableEv();else drawEv()}else{street&&street.redraw();drawQuart()}if(S.view.t==='list')renderDyn()});
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.filt[c.dataset.f]=!S.filt[c.dataset.f];syncChips();const f=c.dataset.f;if(f==='g'){drawGarages();drawExtra();drawPr()}else if(f==='e'){if(S.filt.e)enableEv();else drawEv()}else{street&&street.redraw();drawQuart()}if(S.view.t==='list')renderDyn()});
 /* search */
 let qT,qN=0;const q=$('#q'),res=$('#results');
 function closeResults(){res.classList.remove('open');res.innerHTML=''}
-q.addEventListener('input',()=>{$('#searchbox').classList.toggle('has',!!q.value);clearTimeout(qT);const v=q.value.trim();if(v.length<2){closeResults();return}qT=setTimeout(()=>search(v),260)});
+q.addEventListener('input',()=>{$('#searchbox').classList.toggle('has',!!q.value);clearTimeout(qT);const v=q.value.trim();if(v.length<2){closeResults();if(!v)showFavs();return}qT=setTimeout(()=>search(v),260)});
+q.addEventListener('focus',()=>{if(!q.value.trim())showFavs()});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=res.querySelector('button');if(b)b.click()}if(e.key==='Escape'){closeResults();q.blur()}});
 async function search(v){const n=++qN;try{
-    const u=SEARCH+'?type=locations&origins=address,gazetteer&limit=12&sr=4326&lang=de&searchText='+encodeURIComponent(/z[uü]rich/i.test(v)?v:v+' zürich');
+    const u=SEARCH+'?type=locations&origins=address,gazetteer&limit=12&sr=4326&lang=de&searchText='+encodeURIComponent(v);
     const d=await(await fetch(u)).json();if(n!==qN)return;
-    const hits=d.results.map(r=>r.attrs).filter(a=>a.lat>47.31&&a.lat<47.44&&a.lon>8.44&&a.lon<8.63).slice(0,6);
-    res.innerHTML='';if(!hits.length){const p=document.createElement('div');p.className='empty';p.textContent='Nichts gefunden in der Stadt Zürich.';res.append(p)}
+    const hits=d.results.map(r=>r.attrs).filter(a=>a.lat>45.8&&a.lat<47.9&&a.lon>5.9&&a.lon<10.6).slice(0,6);
+    res.innerHTML='';if(!hits.length){const p=document.createElement('div');p.className='empty';p.textContent='Nichts gefunden in der Schweiz.';res.append(p)}
     for(const a of hits){const tmp=document.createElement('div');tmp.innerHTML=a.label;const kind=tmp.querySelector('i')?.textContent||'';tmp.querySelector('i')?.remove();
-      const full=tmp.textContent.replace(/\s+/g,' ').trim(),name=full.replace(/\s*\(ZH\).*$/,'').replace(/\s*\d{4} Zürich$/,'');
-      const b=document.createElement('button');b.setAttribute('role','option');b.textContent=name;const s=document.createElement('span');s.textContent=kind||(full.match(/\d{4} Zürich$/)||['Zürich'])[0];b.append(s);
+      const full=tmp.textContent.replace(/\s+/g,' ').trim(),name=full.replace(/\s*\([A-Z]{2}\)\s*-.*$/,'').replace(/\s*\(([A-Z]{2})\)$/,'').replace(/\s+\d{4}\s+([^,]+)$/,', $1');
+      const b=document.createElement('button');b.setAttribute('role','option');b.textContent=name;const s=document.createElement('span');s.textContent=kind||(full.match(/\d{4} [^,]+$/)||[''])[0];b.append(s);
       b.addEventListener('click',()=>setRef({lat:a.lat,lng:a.lon,label:name}));res.append(b)}
     res.classList.add('open')}catch(e){if(n===qN){res.innerHTML='<div class="empty">Suche gerade nicht erreichbar.</div>';res.classList.add('open')}}}
+const isFav=r=>S.favs.some(f=>Math.abs(f.lat-r.lat)<1e-4&&Math.abs(f.lng-r.lng)<1e-4);
+function toggleFav(){const r=S.ref;if(!r||r.gps)return;if(isFav(r))S.favs=S.favs.filter(f=>!(Math.abs(f.lat-r.lat)<1e-4&&Math.abs(f.lng-r.lng)<1e-4));else{S.favs.unshift({label:r.label,lat:r.lat,lng:r.lng});S.favs=S.favs.slice(0,12);toast('Als Favorit gespeichert')}store.set('favs',S.favs);renderDyn()}
+function showFavs(){if(q.value.trim()||!S.favs.length)return;res.innerHTML='<div class="fh">Favoriten</div>';
+  for(const f of S.favs){const b=document.createElement('button');b.setAttribute('role','option');b.textContent=f.label;const sp=document.createElement('span');sp.textContent='Favorit';b.append(sp);b.addEventListener('click',()=>setRef({lat:f.lat,lng:f.lng,label:f.label}));res.append(b)}
+  res.classList.add('open')}
 function setRef(r){S.ref=r;closeResults();q.blur();if(r&&!r.gps){q.value=r.label;$('#searchbox').classList.add('has')}$('#loc').classList.toggle('on',!!(r&&r.gps));
   drawRef();S.view={t:'list'};setSpot(null);drawGarages();if(S.sort!=='near'){S.sort='near';store.set('sort','near')}render();snapTo(1);if(r)focusOn(r.lat,r.lng,16)}
 $('#qx').addEventListener('click',()=>{q.value='';$('#searchbox').classList.remove('has');closeResults();if(S.ref&&!S.ref.gps){S.ref=null;drawRef();backToList()}});
 $('#loc').addEventListener('click',()=>{if(S.ref&&S.ref.gps){S.ref=null;$('#loc').classList.remove('on');drawRef();backToList();return}
   if(!navigator.geolocation){toast('Standort wird hier nicht unterstützt.');return}
   toast('Suche deinen Standort …');navigator.geolocation.getCurrentPosition(p=>{const{latitude:lat,longitude:lng}=p.coords;
-    if(lat<47.28||lat>47.48||lng<8.36||lng>8.72){toast('Du bist ausserhalb der Stadt Zürich. Such ein Ziel in der Stadt.');return}
+    if(lat<45.8||lat>47.9||lng<5.9||lng>10.6){toast('Du bist ausserhalb der Schweiz. Such ein Ziel in der Schweiz.');return}
     q.value='';$('#searchbox').classList.remove('has');setRef({lat,lng,label:'Mein Standort',gps:true});toast('Sortiert nach Nähe zu dir.')},
     ()=>toast('Standort nicht verfügbar. Erlaube den Zugriff oder such ein Ziel.'),{enableHighAccuracy:true,timeout:9000,maximumAge:30000})});
 function showIntro(){if($('#intro'))return;const sl=[
@@ -728,19 +804,54 @@ function snapTo(i){if(wide())return;snapI=i;calcSnaps();setY(snaps[i],true)}
 addEventListener('resize',()=>{if(wide()){sheet.style.removeProperty('--y');sheet.style.setProperty('--off','0px')}else snapTo(snapI);map.invalidateSize()});
 
 /* ---------- start ---------- */
+S.pendingP=new URLSearchParams(location.search).get('p');
 {const u=new URLSearchParams(location.search),an=Date.parse(u.get('an')||'');if(an>Date.now()+6e4&&an<Date.now()+7*864e5)S.at=an}
-syncChips();drawGarages();drawExtra();drawQuart();drawCar();render();
+syncChips();drawGarages();drawExtra();drawQuart();drawCar();render();setTimeout(tryPending,80);
 if(window.STREET_RAW)initStreet();else loadScript('street.js').then(initStreet).catch(()=>toast('Strassenparkplätze konnten nicht geladen werden.'));
 if(S.filt.e)enableEv();
-if(!store.get('intro',0)&&!new URLSearchParams(location.search).get('ziel'))setTimeout(showIntro,700);
-loadStats();loadTariffs();loadEvents();setInterval(()=>{if(!document.hidden)loadStats()},15*6e4);
+if(!store.get('intro',0)&&!new URLSearchParams(location.search).get('ziel')&&!S.pendingP)setTimeout(showIntro,700);
+loadStats();loadTariffs();loadEvents();loadCities();loadPrail();setInterval(()=>{if(!document.hidden)loadCities()},5*6e4);setInterval(()=>{if(!document.hidden)loadStats()},15*6e4);
 setInterval(()=>{const el=$('#carcard');if(el&&S.car){const t=document.createElement('div');t.innerHTML=carHTML();el.replaceWith(t.firstElementChild)}},30000);
 {const u=new URLSearchParams(location.search),z=(u.get('ziel')||'').split(',').map(Number);
-  if(z.length===2&&z[0]>47.28&&z[0]<47.48&&z[1]>8.36&&z[1]<8.72)setTimeout(()=>setRef({lat:z[0],lng:z[1],label:(u.get('name')||'Ziel').slice(0,60)}),50)}
+  if(z.length===2&&z[0]>45.8&&z[0]<47.9&&z[1]>5.9&&z[1]<10.6)setTimeout(()=>setRef({lat:z[0],lng:z[1],label:(u.get('name')||'Ziel').slice(0,60)}),50)}
 if(wide())sheet.style.setProperty('--off','0px');else{calcSnaps();setY(snaps[1],false)}
 loadLive();setInterval(()=>{if(!document.hidden)loadLive()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.liveAt||Date.now()-S.liveAt>90000))loadLive()});
-window.__pz={isHol,holidays,showIntro,eventAt,S,cost,gPrice,blueUntil,streetPrice,billable,near,map,get LAT(){return LAT},get LNG(){return LNG},get TID(){return TID},get N(){return N},GARAGES,EXTRA,renderDyn,fc,levelAt,slotOf,inWin};
+window.__pz={openSpot,openGarage,openExtra,openEv,openPr,backToList,get PR(){return PR},shareIt,toggleFav,prPrice,prLevel,holidays,showIntro,eventAt,S,cost,gPrice,blueUntil,streetPrice,billable,near,map,get LAT(){return LAT},get LNG(){return LNG},get TID(){return TID},get N(){return N},GARAGES,EXTRA,renderDyn,fc,levelAt,slotOf,inWin};
+const EN_EXACT={"0 Uhr": "0h", "Alle Parkplätze": "All parking", "Als Favorit gespeichert": "Saved as favourite", "Als Favorit speichern": "Save as favourite", "Am nächsten und es hat Platz.": "Closest, and it has space.", "Am nächsten, aber es wird knapp.": "Closest, but it's getting tight.", "Am nächsten. Ob es Platz hat, ist gerade nicht bekannt.": "Closest. Whether it has space is currently unknown.", "Am nächsten beim Ziel.": "Closest to your destination.", "Bestes Verhältnis von Fussweg und Preis.": "Best balance of walking distance and price.", "Angaben der Stadt Zürich": "Data from the City of Zurich", "Ankunft": "Arrival", "Ankunft jetzt": "Arrival now", "Anzeigen": "Show", "Anlass im Hallenstadion:": "Event at Hallenstadion:", "Anlass in der Swiss Life Arena:": "Event at Swiss Life Arena:", "Apple Kalender": "Apple Calendar", "Apple Karten": "Apple Maps", "Auf der Strasse": "On the street", "Auto": "Car", "Auto merken": "Remember your car", "Badi, saisonal": "Lido, seasonal", "Badi, saisonal:": "Lido, seasonal:", "Bahnhof": "Station", "Bahnhof-Parkplätze": "Station parking", "Behindertenplätze": "Accessible", "Blaue Zone": "Blue zone", "Dein Auto": "Your car", "Details": "Details", "Datenschutz": "Privacy", "Impressum": "Imprint", "Dieses Parkhaus ist nicht am Parkleitsystem angeschlossen: keine Live-Belegung, Tarif und Öffnungszeiten stehen vor Ort. Angaben der Stadt Zürich, die alle zwei Jahre erhoben werden.": "This car park is not connected to the guidance system: no live occupancy, tariff and opening hours are posted on site. Data from the City of Zurich, surveyed every two years.", "Eine klare Empfehlung": "One clear recommendation", "Einfahrt": "Entrance height", "Einführung": "Introduction", "Empfehlung": "Recommendation", "Erinnerung": "Reminder", "Erwartet frei": "Expected free", "Favorit": "Favourite", "Frei": "Free", "Für Gehbehinderte": "Accessible", "Für diesen Parkplatz gibt es keine Prognose der SBB.": "SBB has no forecast for this car park.", "Für dieses Parkhaus liegt kein Tarif vor.": "No tariff available for this car park.", "Freie Plätze: Parkleitsystem der Stadt Zürich, laufend aktualisiert. Für Strassenparkplätze gibt es keine Live-Belegung, die Karte zeigt Lage, Zone und Zeitlimit. Preise sind Richtwerte: Nacht-, Sonntags- und Feiertagstarife (Kanton Zürich) sind eingerechnet. Strassentarife stammen aus den Parkuhr-Daten der Stadt. Massgebend sind Parkuhr, Signalisation und Aushang im Parkhaus.": "Free spaces: City of Zurich guidance system, continuously updated. There is no live occupancy for street parking; the map shows location, zone and time limit. Prices are estimates: night, Sunday and holiday rates (Canton of Zurich) are included. Street tariffs come from the city's parking meter data. Parking meters, signs and the notices in car parks are binding.", "Gebührenpflichtig, bezahlen an der Parkuhr oder per App (EasyPark, Parkingpay, TWINT).": "Paid parking: pay at the meter or by app (EasyPark, Parkingpay, TWINT).", "Gebührenpflichtig, bezahlen an der Parkuhr oder per App (EasyPark, Parkingpay, TWINT). Tarif der nächsten Parkuhr laut Stadt.": "Paid parking: pay at the meter or by app (EasyPark, Parkingpay, TWINT). Tariff of the nearest meter according to the city.", "Gemeldet": "Reported", "Gemerkt. Dein Auto steht oben in der Liste.": "Saved. Your car is at the top of the list.", "Gib oben dein Ziel ein. Die App wählt das Parkhaus mit dem besten Verhältnis aus Fussweg, Preis und freien Plätzen, live aus dem Parkleitsystem.": "Enter your destination above. The app picks the car park with the best balance of walking distance, price and free spaces, live from the guidance system.", "Gut zu wissen": "Good to know", "Heute": "Today", "Morgen": "Tomorrow", "Hier parkiert, Auto merken": "Parked here, remember car", "Hinlaufen": "Walk there", "Hier gibt es keine Parkhäuser mit Live-Daten. Live-Daten gibt es für Zürich, Basel, Bern, St. Gallen und Zug.": "No car parks with live data here. Live data is available for Zurich, Basel, Bern, St. Gallen and Zug.", "Höchstparkdauer": "Maximum stay", "Im Umkreis von 2 km hat zu dieser Zeit kein Parkhaus Platz.": "No car park within 2 km has space at this time.", "Jetzt": "Now", "Karte der Parkplätze in Zürich": "Map of parking", "Keine Parkhäuser mit Live-Daten in der Nähe": "No car parks with live data nearby", "Kurze Einführung": "Quick intro", "Laden": "Charging", "Ladepunkte": "Charge points", "Lage, Zone und Zeitlimit": "Location, zone and time limit", "Leistung bis": "Power up to", "Live aus dem Parkleitsystem": "Live from the guidance system", "Los geht’s": "Let's go", "Mein Standort": "My location", "Merken": "Save", "Mit Ladestation": "With charger", "Montag bis Samstag, 8 bis 18 Uhr:": "Monday to Saturday, 8 am to 6 pm:", "Ab 18 Uhr und am Sonntag:": "From 6 pm and on Sundays:", "Mo–Fr gebührenfrei": "free Mon–Fri", "Nähe": "Distance", "Preis": "Price", "Frei ": "Free ", "Näher zoomen, um einzelne Plätze anzutippen": "Zoom in to tap individual spaces", "Ob der Platz gerade frei ist, weiss niemand: Die Stadt misst die Belegung auf der Strasse nicht. Massgebend ist immer die Signalisation vor Ort.": "Nobody knows whether this space is free right now: the city doesn't measure street occupancy. Signs on site are always binding.", "Öffentliche Plätze": "Public spaces", "Parkdauer": "Parking time", "Parkhaus": "Car park", "Parkhäuser": "Car parks", "Parkplätze": "Parking", "Plätze": "Spaces", "Parkhaus · ohne Live-Daten": "Car park · no live data", "Parkleitsystem, alle 15 Minuten": "Guidance system, every 15 minutes", "Parkscheibe gut sichtbar hinlegen und auf die nächste halbe Stunde stellen.": "Display the parking disc clearly and set it to the next half hour.", "Prognose der SBB": "SBB forecast", "P+Rail, Belegung laut SBB-Prognose": "P+Rail, occupancy from SBB forecast", "P+Rail, Prognose der SBB": "P+Rail, SBB forecast", "Route": "Route", "Route starten": "Start route", "So gilt es hier": "Rules here", "So voll ist es typischerweise": "How busy it usually is", "Sortierung": "Sort", "Spezialtarif, der Preis steht auf der Parkuhr.": "special tariff, the price is shown on the meter.", "Später ankommen?": "Arriving later?", "Status": "Status", "Status live vom Bund": "Live status from the federal government", "Status live vom Bundesamt für Energie (ich-tanke-strom.ch). Ob man dort auch ohne Laden parkieren darf, steht vor Ort.": "Live status from the Swiss Federal Office of Energy (ich-tanke-strom.ch). Whether you may park there without charging is shown on site.", "Stecker": "Connectors", "Stell unter «Ankunft» Tag und Uhrzeit ein. Preise rechnen dann mit Nacht-, Sonntags- und Feiertagstarif, und die Prognose zeigt, wie voll es typischerweise ist.": "Set day and time under “Arrival”. Prices then include night, Sunday and holiday rates, and the forecast shows how busy it usually is.", "Strasse": "Street", "Strassenparkplatz": "Street parking", "Strassenparkplätze auf der Karte zeigen": "Show street parking on the map", "Strassenparkplätze mit Zone und Tarif gibt es bisher nur für die Stadt Zürich.": "Street parking with zone and tariff is only available for the City of Zurich so far.", "Tag der Ankunft": "Day of arrival", "Tagesbewilligung nötig": "day permit needed", "Tageshöchstpreis": "Daily maximum", "Tarif laut Betreiber": "Tariff according to operator", "Teilen": "Share", "Tendenz": "Trend", "Ticket (SBB)": "Ticket (SBB)", "Typische Auslastung": "Typical occupancy", "Uhrzeit der Ankunft": "Time of arrival", "Tendenz vergleicht die Zahlen, seit du die App offen hast. Preise sind Richtwerte, wie genau ein Parkhaus über Tarifwechsel hinweg abrechnet, steht im Aushang.": "Trend compares the numbers since you opened the app. Prices are estimates; how a car park bills across tariff changes is shown in its notice.", "Tipp nach dem Parkieren auf «Hier parkiert». Die App zeigt die Restzeit und erinnert dich per Kalender, bevor Parkscheibe oder Parkuhr ablaufen.": "After parking, tap “Parked here”. The app shows the time left and reminds you via your calendar before the disc or meter runs out.", "Was kostet es": "What it costs", "Weggefahren": "Driven off", "Weisse Zone": "White zone", "Weisse Zone, Hochtarif": "White zone, high tariff", "Weisse Zone, Niedertarif": "White zone, low tariff", "Weisse Zone, Spezialtarif": "White zone, special tariff", "Weisse Zone, Zürich-West": "White zone, Zurich West", "Weisse Zone, gratis": "White zone, free", "Behindertenparkplatz": "Accessible space", "Für Elektrofahrzeuge": "For electric vehicles", "Weiter": "Next", "Weitere Parkhäuser": "More car parks", "Wohin?": "Where to?", "Ziel löschen": "Clear destination", "Ziel suchen": "Search destination", "Zur Einfahrt": "To the entrance", "Zürich-West:": "Zurich West:", "an der Parkuhr": "at the meter", "ausser Betrieb / unbekannt": "out of order / unknown", "besetzt": "full", "erwartet": "expected", "frei": "free", "frei jetzt": "free now", "frei bis 9 Uhr am nächsten Werktag.": "free until 9 am on the next working day.", "für diesen Kartenausschnitt": "for this map area", "für deinen Standort": "for your location", "gratis": "free", "im Umkreis von 250 m": "within 250 m", "keine Daten": "no data", "keine Live-Daten": "no live data", "keine Prognose": "no forecast", "ohne Live-Daten": "no live data", "nach 15 Min.": "after 15 min", "zu": "closed", "zu kurz": "too short", "übrig": "left", "Überspringen": "Skip", "Strassenparkplätze laden …": "Loading street parking …", "Lade Live-Daten …": "Loading live data …", "Live-Daten nicht erreichbar. Standorte und Tarife stimmen trotzdem.": "Live data unavailable. Locations and tariffs are still correct.", "In deiner Nähe": "Near you", "Kartenmitte": "Map centre", "Ziel": "Destination", "Nichts gefunden in der Schweiz.": "Nothing found in Switzerland.", "Suche gerade nicht erreichbar.": "Search currently unavailable.", "Suche deinen Standort …": "Finding your location …", "Sortiert nach Nähe zu dir.": "Sorted by distance from you.", "Standort wird hier nicht unterstützt.": "Location isn't supported here.", "Standort nicht verfügbar. Erlaube den Zugriff oder such ein Ziel.": "Location unavailable. Allow access or search for a destination.", "Du bist ausserhalb der Schweiz. Such ein Ziel in der Schweiz.": "You're outside Switzerland. Search for a destination in Switzerland.", "Link kopiert": "Link copied", "Strassenparkplätze konnten nicht geladen werden.": "Street parking couldn't be loaded.", "Ladestationen konnten nicht geladen werden.": "Charging stations couldn't be loaded.", "Parkhaus · Durchgehend geöffnet": "Car park · Open 24/7", "Parkhaus · 365 Tage, 24h": "Car park · 365 days, 24h", "Dauermiete": "Long-term rental", "videoüberwacht": "CCTV", "überwacht": "Monitored", "Lift und Toiletten auch für Behinderte": "Lift and accessible toilets", "Spezielle Behinderten- und Frauenparkplätze": "Dedicated accessible and women's spaces", "Archäologisches Fenster": "Archaeological window", "Zu- und Wegfahrt über Falkenstrasse": "Access via Falkenstrasse", "Bei Ticketverlust: Notruftaste(help) betätigen": "Lost ticket: press the help button", "Tankstelle, Autowaschstrasse": "Petrol station, car wash", "Tankstelle": "Petrol station", "Toiletten": "Toilets", "Lift": "Lift", "Kein Lift": "No lift", "Vorauszahlung möglich": "Prepayment possible", "Bediente Tankstelle": "Staffed petrol station", "Autowaschstrasse": "Car wash", "Tankstelle und Auto-Waschanlage": "Petrol station and car wash", "Gebührenpflicht": "Charges apply", "Höchstens": "Max.", "Normal-Tarife": "Standard rates", "Sonn-/Feiertage": "Sundays/holidays", "Sonntage": "Sundays", "Nacht- und Wochenend-Tarife": "Night and weekend rates", "Hotelgäste": "Hotel guests", "Parkabonnement": "Parking pass", "Gross-Anlässe Letzigrund": "Major events Letzigrund", "10% günstiger parkieren": "park 10% cheaper", "Kurzparking": "Short-term parking", "für Dauermieter und Kurzparker": "for long-term and short-term parkers", "Werktags 50 Rp. pro Stunde": "Weekdays 50 cents per hour", "Zoo-Tarif Sonn- und Feiertage": "Zoo tariff Sundays and holidays", "gebührenfreie Zeit": "free period", "nur mit Ausweis für Gehbehinderte": "only with a disability parking card", "ohne Zeitlimit laut Daten": "no time limit in the data", "Kein Zeitlimit in den Daten": "No time limit in the data", "Belegung unbekannt": "occupancy unknown", "50 Rappen pro Stunde.": "50 cents per hour.", "CHF 1 für 30 Min., CHF 3 für 1 Std., CHF 7.50 für 2 Std., danach CHF 2 pro Stunde.": "CHF 1 for 30 min, CHF 3 for 1 h, CHF 7.50 for 2 h, then CHF 2 per hour.", "Preise wie in der Hochtarifzone (CHF 1 für 30 Min., CHF 3 für 1 Std., CHF 7.50 für 2 Std., danach CHF 2 pro Stunde). Gebührenpflicht Montag bis Mittwoch 9 bis 20 Uhr und von Donnerstag 9 Uhr bis Sonntag 9 Uhr durchgehend, laut Stadt seit 2017. Zeiten an der Parkuhr prüfen.": "Same prices as the high-tariff zone (CHF 1 for 30 min, CHF 3 for 1 h, CHF 7.50 for 2 h, then CHF 2 per hour). Charges apply Monday to Wednesday 9 am to 8 pm and continuously from Thursday 9 am to Sunday 9 am, according to the city since 2017. Check the times on the meter.", "eine Stunde. Bei Ankunft zwischen 11.30 und 13.30 Uhr bis 14.30 Uhr.": "one hour. Arriving between 11:30 and 13:30, valid until 14:30.", "stehen. Länger geht nur mit Tagesbewilligung oder Anwohnerparkkarte.": ". Longer only with a day permit or residents' parking card.", "Nur mit Parkkarte für gehbehinderte Personen.": "Only with a disability parking card.", "Keine Gebühr laut Daten der Stadt.": "No fee according to city data.", "Reserviert für Elektrofahrzeuge.": "Reserved for electric vehicles.", "Zeiten und Ausnahmen stehen auf der Signalisation vor Ort.": "Times and exceptions are shown on the signs on site.", "Zoo, Sonn- und Feiertage mit Zoo-Tarif:": "Zoo, Sundays and holidays with zoo tariff:", "Zoo Adlisbergstrasse, Mo–Fr gratis:": "Zoo Adlisbergstrasse, free Mon–Fri:", "Wer jetzt parkiert, darf bis": "If you park now, you may stay until", "Quartierteil": "District", "Keine Live-Zahlen: Die SBB veröffentlicht eine Prognose pro Stunde. Bezahlen per P+Rail-App, online oder am Automaten. Daten: SBB, «Bike and Car Parking», Stand": "No live numbers: SBB publishes an hourly forecast. Pay via the P+Rail app, online or at the machine. Data: SBB, “Bike and Car Parking”, as of", "Den Tarif liefert diese Stadt nicht, er steht vor Ort.": "This city doesn't publish tariffs; they're posted on site.", "Die Preise unten stammen aus dem neuen Aushang, Nacht- und Sonntagstarife sind nicht mehr eingerechnet.": "The prices below come from the new notice; night and Sunday rates are no longer included.", "Zur gewählten Ankunftszeit ist das Parkhaus laut Betreiber geschlossen.": "The car park is closed at the selected arrival time according to the operator.", "Wie voll es dann ist, lässt sich noch nicht sagen.": "How busy it will be can't be said yet.", "Erwartung aus der bisherigen Belegung zu dieser Zeit.": "Expectation based on past occupancy at this time.", "Freie Plätze sind der Stand von jetzt.": "Free spaces are as of now.", "English": "English", "Deutsch": "Deutsch", "Weisse Zone, gebührenpflichtig": "White zone, paid", "Heute ist es leerer als üblich:": "It's quieter than usual today:", "Ladestation": "Charging station", "Belegung dann noch unbekannt": "occupancy not yet known", "Zürich-West, Spezialtarif": "Zurich West, special tariff", "Hochtarif": "High tariff", "Niedertarif": "Low tariff", "Fussweg": "walk", "Feiertagskalender": "Holiday calendar"};
+const EN_FRAG=[["Höchstparkdauer bis", "max stay until"], ["Parkscheibe bis", "parking disc until"], ["Parkuhr bis", "meter until"], ["geplant bis", "planned until"], ["Parkscheibe, bis", "parking disc, until"], ["Belegung dann noch unbekannt", "occupancy not yet known"], ["Belegung unbekannt", "occupancy unknown"], ["Tarif im Aushang", "tariff posted on site"], ["Tarif unbekannt", "tariff on site"], ["Tarif vor Ort", "tariff on site"], ["Min. zu Fuss", "min walk"], ["Min. weiter zu Fuss", "min further to walk"], ["von der Kartenmitte", "from map centre"], ["vom Ziel", "from destination"], ["von dir", "from you"], ["freie Plätze", "free spaces"], ["Kurzzeit", "short-term"], ["davon", "of them"], ["Kurzparking", "short-term"], ["Dauermieter", "long-term tenants"], ["Nacht-Tarife", "Night rates"], ["Nacht-Tarif", "Night rate"], ["Normal-Tarife", "Standard rates"], ["Normal-Tarif", "Standard rate"], ["Sonn-/Feiertage", "Sundays/holidays"], ["Tagespauschale", "Daily flat rate"], ["Verlorenes Ticket", "Lost ticket"], ["Jede weitere Stunde", "Each additional hour"], ["Jede weitere Std.", "Each additional hour"], ["jede weitere h", "each additional h"], ["Erste 2 Std.", "First 2 h"], ["pro angefangene Std.", "per started hour"], ["pro angefangene", "per started"], ["pro Stunde", "per hour"], ["pro Std.", "per hour"], ["pro Std", "per hour"], ["pro weitere", "per additional"], ["Tarife von", "Rates from"], ["Tarif von", "Rate from"], ["Tarife", "Rates"], ["Nachttarif", "night rate"], ["Sonntagstarif", "Sunday rate"], ["Abendtarif", "evening rate"], ["Nacht- und Wochenendtarif", "night and weekend rate"], ["der Rest zum Normaltarif", "the rest at the standard rate"], ["gerechnet mit", "calculated with"], ["Grundlage:", "Based on"], ["Messungen", "measurements"], ["bisher meist auf ±", "usually accurate to ±"], ["Plätze genau", "spaces"], ["Fällen ist es fast voll", "cases it's almost full"], ["typischerweise", "typically"], ["etwa", "about"], ["Plätze frei", "spaces free"], ["Platz frei", "space free"], ["Parkhäusern haben Platz", "car parks have space"], ["Preise für", "Prices for"], ["freie Plätze Stand jetzt", "free spaces as of now"], ["liegt näher, hat aber nur noch", "is closer but only has"], ["liegt näher, meldet aber keine Belegung.", "is closer but reports no occupancy."], ["liegt näher, die letzte Meldung ist aber von", "is closer, but its last update was at"], ["günstiger als", "cheaper than"], [", dafür", ", but"], ["Parkplätze in", "Parking in"], ["sind dann oft voll, plane Reserve ein.", "is often full then, allow extra time."], ["sind dann oft voll.", "is often full then."], ["Die letzte Meldung des Parkhauses ist von", "The car park last reported at"], ["Die Zahl kann veraltet sein.", "The number may be out of date."], ["Die App sammelt seit", "The app has been collecting occupancy since"], ["alle 15 Minuten die Belegung.", "every 15 minutes."], ["gibt es nach etwa einer Woche erste Werte, verlässlich wird es nach drei bis vier Wochen.", "first values come after about a week, reliable after three to four weeks."], ["Heute ist es deutlich voller als üblich:", "It's much busier than usual today:"], ["sonst um diese Zeit etwa", "usually about"], ["sonst etwa", "usually about"], ["Der Tarif wurde am", "The tariff changed on"], ["geändert.", "."], ["Freie Plätze vom Parkleitsystem", "Free spaces from the guidance system of"], ["alle 15 Minuten abgefragt.", "polled every 15 minutes."], ["Parkhaustarife zuletzt geprüft am", "Car park tariffs last checked on"], ["Parkhaustarife Stand", "Car park tariffs as of"], ["Höchstens", "Max."], ["Kein Zeitlimit in den Daten", "No time limit in the data"], ["Plätze", "spaces"], ["Platz", "space"], ["Hochtarifzone", "high-tariff zone"], ["Hochtarif", "High tariff"], ["Niedertarif", "Low tariff"], ["Zürich-West", "Zurich West"], ["Badi", "Lido"], ["saisonal", "seasonal"], ["Spezialtarif", "special tariff"], ["Anlass im", "Event at"], ["Anlass in der", "Event at"], ["Status", "Status"], ["Stand", "As of"], ["seit", "since"], ["geplant", "planned"], ["abgelaufen", "expired"], ["parkieren", "parking"], ["Ankunft", "Arrival"], ["heute", "today"], ["morgen", "tomorrow"], ["jetzt", "now"], ["erwartet", "expected"], ["frei", "free"], ["gratis", "free"], ["besetzt", "full"], ["für", "for"], [" um ", " at "], [" und ", " and "], [" in ", " in "], ["ca.", "approx."], ["Uhr", ""], ["Std.", "h"], ["Min.", "min"], ["Tage", "days"], ["Std ", "h "], ["Mo–Sa", "Mon–Sat"], ["Mo–Fr", "Mon–Fri"], ["Mo - Sa", "Mon–Sat"], ["Mo-Fr", "Mon–Fri"], ["Mo-So", "Mon–Sun"], ["So - Do", "Sun–Thu"], ["Täglich", "Daily"], ["Durchgehend geöffnet", "Open 24/7"], ["Montage", "Mondays"], ["Dienstage", "Tuesdays"], ["Mittwoche", "Wednesdays"], ["Donnerstage", "Thursdays"], ["Freitage", "Fridays"], ["Samstage", "Saturdays"], ["Sonntage", "Sundays"], ["Montag", "Monday"], ["Dienstag", "Tuesday"], ["Mittwoch", "Wednesday"], ["Donnerstag", "Thursday"], ["Freitag", "Friday"], ["Samstag", "Saturday"], ["Sonntag", "Sunday"], ["So voll ist es am", "How busy it is on"], ["Prognose der SBB", "SBB forecast"], ["Plätze, ", "spaces, "], ["Im Umkreis von", "Within"], ["Ladestation", "Charging station"], ["Bahnhof-Parkplatz", "Station car park"], ["Parkhaus", "Car park"], ["Strassenparkplatz", "Street parking"], ["Rp.", "cents"], ["bis", "until"], ["ab", "from"], ["Werktag", "working day"], ["Gebührenpflicht", "Charges apply"], ["Für", "For"], ["Dezember", "December"], ["Januar", "January"], ["Februar", "February"], ["März", "March"], ["Mai", "May"], ["Juni", "June"], ["Juli", "July"], ["Oktober", "October"], ["übrig", "left"], ["Höchstparkdauer", "maximum stay"], ["Parkscheibe", "parking disc"], ["Parkuhr", "meter"], ["Tagesbewilligung", "day permit"], ["nötig", "needed"], ["von 100", "of 100"], ["Kosten bei Ticketverlust", "Cost for lost ticket"], ["zudem", "also"], ["Parkplätze", "spaces"], ["von", "of"], ["pro", "per"], ["Std", "h"], ["Min", "min"], ["im", "in"], ["UG", "basement"], ["inkl.", "incl."], ["exkl.", "excl."], ["gibt es nach etwa einer Woche erste Werte, verlässlich wird es nach drei bis vier Wochen.", "first values come after about a week, reliable after three to four weeks."]];
+const EN_RX=EN_FRAG.slice().sort((x,y)=>y[0].length-x[0].length).map(([a,b])=>[new RegExp((/^\w/.test(a)?'(?<![\\wäöüÄÖÜ])':'')+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(/\w$/.test(a)?'(?![\\wäöüÄÖÜ])':''),'g'),b]);
+const EN_KEYS=Object.keys(EN_EXACT).filter(k=>k.length>15).sort((x,y)=>y.length-x.length);
+const NAMEISH=/^[A-ZÄÖÜ][\wäöüéèà'’\-]+(\s[A-ZÄÖÜ0-9][\wäöüéèà'’\-]*)*$/;
+function trFrag(t){if(EN_EXACT[t]!=null)return EN_EXACT[t];if(NAMEISH.test(t)&&!EN_RX.some(([r])=>{r.lastIndex=0;return r.test(t)}))return t;
+  let o=t;for(const[r,b]of EN_RX){r.lastIndex=0;o=o.replace(r,b)}return o.replace(/ {2,}/g,' ').replace(/ ([.,:])/g,'$1')}
+function tr(s){if(LANG!=='en'||!s)return s;const t=s.trim();if(!t||!/[A-Za-zÄÖÜäöü]/.test(t))return s;
+  if(EN_EXACT[t]!=null)return s.replace(t,EN_EXACT[t]);
+  let rem=t,out=[],guard=0;
+  while(rem&&guard++<30){const k=EN_KEYS.find(k=>rem.startsWith(k));
+    if(k){out.push(EN_EXACT[k]);rem=rem.slice(k.length).replace(/^\s+/,'');continue}
+    const m=rem.match(/^(.+?[.!?:])\s+(?=[A-ZÄÖÜ«])/);
+    if(m&&EN_KEYS.some(k=>rem.slice(m[0].length).includes(k.slice(0,20)))){out.push(trFrag(m[1]));rem=rem.slice(m[0].length);continue}
+    const m2=rem.match(/^(.+?[.!?])\s+(?=[A-ZÄÖÜ«])/);
+    if(m2){out.push(trFrag(m2[1]));rem=rem.slice(m2[0].length);continue}
+    out.push(trFrag(rem));rem=''}
+  return s.replace(t,out.join(' ').replace(/ ([.,:])/g,'$1'))}
+const ORIG=new WeakMap();
+function trNode(n){const cur=n.nodeValue;let o=ORIG.get(n);if(!o||(o.en!==cur&&o.de!==cur)){o={de:cur};ORIG.set(n,o)}
+  const want=LANG==='en'?tr(o.de):o.de;o.en=want;if(cur!==want)n.nodeValue=want}
+function trAttr(el){for(const a of['placeholder','aria-label','title']){if(!el.hasAttribute(a))continue;const k='data-de-'+a;let de=el.getAttribute(k);const cur=el.getAttribute(a);
+  if(de==null||(cur!==de&&cur!==tr(de))){de=cur;el.setAttribute(k,de)}const want=LANG==='en'?tr(de):de;if(cur!==want)el.setAttribute(a,want)}}
+let trBusy=false;
+function trDom(root){if(trBusy)return;trBusy=true;try{
+  if(root.nodeType===3){trNode(root);return}
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?2:1});
+  let n;while(n=w.nextNode())trNode(n);
+  if(root.querySelectorAll){if(root.matches?.('[placeholder],[aria-label],[title]'))trAttr(root);root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trAttr)}
+}finally{trBusy=false}}
+const trObs=new MutationObserver(ms=>{if(LANG!=='en'&&!ms.some(m=>m.type==='characterData'))return;for(const m of ms){if(m.type==='characterData')trDom(m.target);else m.addedNodes.forEach(x=>trDom(x));if(m.type==='attributes')trAttr(m.target)}});
+function setLang(l){LANG=l;try{localStorage.setItem('pz.lang',JSON.stringify(l))}catch(e){}document.documentElement.lang=l;trDom(document.body);document.querySelectorAll('[data-lang]').forEach(b=>b.textContent=l==='en'?'Deutsch':'English')}
+document.documentElement.lang=LANG;trDom(document.body);trObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b){e.preventDefault();setLang(LANG==='en'?'de':'en')}});
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 })();
 </script>
