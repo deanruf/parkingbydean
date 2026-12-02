@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Parking by Dean · Zürich</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#06142B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Parking">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{
+  color-scheme:dark;
+  --night:#06142B; --deck:#0B1D3C; --card:#12284F; --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.08);
+  --snow:#F2F6FF; --ice:#A9B6D3; --dim:#7F8DAD; --blue:#6EA8FF; --gold:#E2BE73;
+  --ok:#62D6A0; --low:#E2BE73; --full:#FF7F7F; --none:#7F8DAD;
+  --disp:'Bricolage Grotesque',system-ui,sans-serif; --text:'Inter',-apple-system,system-ui,sans-serif;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+  --ease:cubic-bezier(.22,.9,.3,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--night);color:var(--snow);font-family:var(--text);font-size:15px;overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.glass{background:rgba(11,29,60,.72);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+
+#map{position:fixed;inset:0;background:var(--night);z-index:0}
+.leaflet-container{background:#08162e;font-family:var(--text)}
+.leaflet-control-attribution{background:rgba(6,20,43,.6)!important;color:var(--dim)!important;font-size:10px;padding:1px 6px;border-radius:8px 0 0 0}
+.leaflet-control-attribution a{color:var(--ice)!important}
+.leaflet-bottom.leaflet-right{bottom:calc(148px + var(--sb))}
+.street-tiles{pointer-events:none}
+.base{filter:invert(1) sepia(.5) hue-rotate(178deg) saturate(1.4) brightness(.5) contrast(.8)}
+
+/* Top bar */
+#top{position:fixed;z-index:500;left:0;right:0;top:0;padding:calc(10px + var(--st)) 12px 0;pointer-events:none;display:flex;flex-direction:column;gap:8px}
+#top>*{pointer-events:auto}
+.searchrow{display:flex;gap:8px}
+.search{flex:1;min-width:0;height:48px;border-radius:24px;display:flex;align-items:center;gap:10px;padding:0 6px 0 16px}
+.search svg{flex:none}
+.search input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;font-size:16px}
+.search input::placeholder{color:var(--ice)}
+.search .x{width:36px;height:36px;border-radius:18px;display:none;align-items:center;justify-content:center;color:var(--ice)}
+.search.has .x{display:flex}
+.rbtn{width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .2s var(--ease)}
+.rbtn:active{transform:scale(.92)}
+.rbtn.on{border-color:rgba(110,168,255,.7);color:var(--blue)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:17px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--ice);transition:background .2s,color .2s,transform .2s var(--ease)}
+.chip:active{transform:scale(.95)}
+.chip i{width:9px;height:9px;border-radius:5px;background:var(--c);opacity:.45;transition:opacity .2s}
+.chip[aria-pressed=true]{color:var(--snow);background:rgba(18,40,79,.9);border-color:rgba(255,255,255,.26)}
+.chip[aria-pressed=true] i{opacity:1}
+#results{border-radius:20px;overflow:hidden;display:none;max-height:46vh;overflow-y:auto}
+#results.open{display:block}
+#results button{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:11px 16px;border-bottom:1px solid var(--line2);min-height:48px;justify-content:center}
+#results button:last-child{border-bottom:0}
+#results button span{font-size:12px;color:var(--ice)}
+#results .empty{padding:14px 16px;color:var(--ice);font-size:14px}
+
+/* Markers */
+.gm{position:relative;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;transition:transform .25s var(--ease)}
+.gm b{min-width:38px;height:30px;padding:0 9px;border-radius:15px;background:rgba(6,20,43,.92);border:1.5px solid var(--c);color:var(--snow);font:700 15px/27px var(--disp);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}
+.gm:after{content:"";width:2px;height:7px;background:var(--c)}
+.gm.sel{transform:translate(-50%,-100%) scale(1.18);z-index:5}
+.gm.sel b{background:var(--c);color:var(--night)}
+.gm.small b{min-width:0;width:12px;height:12px;padding:0;font-size:0;border-radius:6px;background:var(--c)}
+.gm.small:after{display:none}
+.pin{width:22px;height:22px;border-radius:11px;background:var(--blue);border:3px solid var(--snow);box-shadow:0 0 0 6px rgba(110,168,255,.25);transform:translate(-50%,-50%)}
+.pin.me{background:var(--snow);border-color:var(--blue)}
+.spot{width:26px;height:26px;border-radius:13px;border:2px solid var(--snow);box-shadow:0 0 0 5px rgba(242,246,255,.2);transform:translate(-50%,-50%)}
+
+/* Sheet */
+#sheet{position:fixed;z-index:600;left:0;right:0;bottom:0;height:calc(100dvh - 64px - var(--st));border-radius:28px 28px 0 0;background:rgba(8,22,46,.94);border:1px solid var(--line);border-bottom:0;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transform:translateY(var(--y,60vh));display:flex;flex-direction:column;will-change:transform;touch-action:none}
+#sheet.anim{transition:transform .34s var(--ease)}
+#grab{flex:none;padding:8px 20px 12px;cursor:grab;touch-action:none}
+#grab:before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.28);margin:0 auto 10px}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.hd h1{margin:0;font:700 24px/1.05 var(--disp);letter-spacing:-.4px}
+.hd p{margin:4px 0 0;font-size:13px;color:var(--ice)}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ice);white-space:nowrap;padding-bottom:2px}
+.live i{width:7px;height:7px;border-radius:4px;background:var(--ok)}
+.live.err i{background:var(--full)}
+#body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px calc(var(--off,0px) + 24px + var(--sb));touch-action:pan-y}
+.view{animation:fade .28s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.seg{display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid var(--line2)}
+.seg button{flex:1;height:36px;border-radius:18px;font-size:13px;font-weight:500;color:var(--ice);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--night);font-weight:600}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;font-size:13px;font-weight:600;color:var(--blue)}
+.lbl span{font-weight:400;color:var(--ice)}
+.sort{display:flex;gap:14px}
+.sort button{font-size:13px;color:var(--ice);min-height:32px;border-bottom:2px solid transparent}
+.sort button[aria-pressed=true]{color:var(--snow);font-weight:600;border-color:var(--blue)}
+.card{border-radius:22px;background:rgba(18,40,79,.55);border:1px solid var(--line);padding:14px 16px}
+.street{display:flex;flex-direction:column;gap:0;padding:4px 16px;width:100%;text-align:left}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.srow:last-child{border-bottom:0}
+.srow .t{display:flex;align-items:center;gap:9px;font-weight:500}
+.srow .t i{width:10px;height:10px;border-radius:5px;background:var(--c);flex:none}
+.srow small{display:block;font-size:12px;color:var(--ice);font-weight:400;margin-top:1px}
+.srow .p{text-align:right;font-weight:600;white-space:nowrap;flex:none;max-width:52%}
+.srow .t{min-width:0}
+.srow .p small{white-space:normal}
+.srow .p small{font-weight:400}
+.g{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 2px;border-bottom:1px solid var(--line2);transition:transform .2s var(--ease)}
+.g:active{transform:scale(.985)}
+.g .m{flex:1;min-width:0}
+.g .n{font:700 18px/1.15 var(--disp);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .s{font-size:13px;color:var(--ice);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}
+.g .bar i{display:block;height:100%;border-radius:2px;background:var(--c);transform-origin:left;animation:grow .6s var(--ease)}
+@keyframes grow{from{transform:scaleX(0)}}
+.g .f{flex:none;text-align:right;min-width:58px}
+.g .f b{display:block;font:700 26px/1 var(--disp);color:var(--c);letter-spacing:-.5px}
+.g .f small{font-size:11px;color:var(--ice)}
+.when{display:flex;align-items:center;gap:6px;margin-top:8px}
+.when .wl{font-size:13px;color:var(--ice);margin:0 4px 0 6px}
+.when button,.when select,.when input{height:36px;border-radius:18px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--snow);font-size:13px;font-weight:500;padding:0 13px;-webkit-appearance:none;appearance:none;font-family:inherit;min-width:0}
+.when select{flex:1;text-overflow:ellipsis}
+.when input{flex:none;min-width:104px;text-align:center;font-variant-numeric:tabular-nums}
+.when input::-webkit-calendar-picker-indicator{display:none}
+.when input::-webkit-date-and-time-value{text-align:center}
+.when button[aria-pressed=true]{background:var(--blue);color:var(--night);font-weight:600;border-color:transparent}
+.rec{border-radius:24px;border:1px solid rgba(110,168,255,.55);background:linear-gradient(160deg,rgba(110,168,255,.16),rgba(18,40,79,.5) 60%);padding:6px 16px 14px}
+.recmain{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px 0 2px}
+.rec .rn{font:700 28px/1.05 var(--disp);letter-spacing:-.6px}
+.rec .rs{font-size:14px;color:var(--snow);margin-top:2px}
+.rec .rw{font-size:13px;line-height:1.45;color:var(--ice);margin-top:4px}
+.rec .acts{margin-top:12px}
+.acts button{flex:1;height:46px;border-radius:23px;font-size:14px;font-weight:500;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.gm.rec b{box-shadow:0 0 0 3px rgba(110,168,255,.6),0 4px 14px rgba(0,0,0,.45)}
+.note{font-size:12px;line-height:1.5;color:var(--dim);margin:18px 2px 0}
+.note a{color:var(--ice)}
+
+/* Detail */
+.back{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 10px;border-radius:20px;font-size:13px;font-weight:500;margin-bottom:12px}
+.kick{font-size:13px;font-weight:600;color:var(--blue)}
+.dt{margin:4px 0 2px;font:700 32px/1.05 var(--disp);letter-spacing:-.7px}
+.da{font-size:14px;color:var(--ice)}
+.hero{display:flex;gap:18px;align-items:center;margin-top:14px}
+.ring{position:relative;width:112px;height:112px;flex:none}
+.ring span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font:700 36px/1 var(--disp);letter-spacing:-1px}
+.ring small{font-size:12px;color:var(--ice)}
+.ring circle.v{transition:stroke-dashoffset .8s var(--ease)}
+.facts{flex:1;display:flex;flex-direction:column;gap:9px;font-size:13px}
+.facts div{display:flex;justify-content:space-between;gap:10px}
+.facts div span:first-child{color:var(--ice)}
+.facts div span:last-child{font-weight:600;text-align:right}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts a{flex:1;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:var(--snow);text-decoration:none;background:rgba(255,255,255,.08);border:1px solid var(--line);transition:transform .2s var(--ease)}
+.acts a:active{transform:scale(.96)}
+.acts a.pri{background:var(--blue);color:var(--night);font-weight:600;border-color:transparent}
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.prices div{border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line2);padding:9px 4px;text-align:center;font-size:12px;color:var(--ice)}
+.prices div b{display:block;font:700 17px/1.2 var(--disp);color:var(--snow)}
+.prices div.on{border-color:rgba(110,168,255,.7);background:rgba(110,168,255,.12)}
+.raw{margin:10px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.55;color:var(--ice);columns:2;column-gap:18px}
+.raw li.h{color:var(--snow);font-weight:600;column-span:all;margin-top:8px}
+.raw li.h:first-child{margin-top:0}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:600;min-height:28px}
+details summary::-webkit-details-marker{display:none}
+details summary svg{transition:transform .25s var(--ease)}
+details[open] summary svg{transform:rotate(180deg)}
+.rules{margin:8px 0 0;padding:0 0 0 18px;font-size:14px;line-height:1.55;color:var(--ice)}
+.rules b{color:var(--snow);font-weight:600}
+
+#toast{position:fixed;z-index:900;left:50%;bottom:calc(180px + var(--sb));transform:translate(-50%,20px);opacity:0;padding:10px 16px;border-radius:20px;font-size:13px;max-width:86vw;text-align:center;pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#zoomhint{position:fixed;z-index:400;left:50%;top:calc(112px + var(--st));transform:translateX(-50%);padding:7px 13px;border-radius:16px;font-size:12px;color:var(--ice);pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
+#zoomhint.on{opacity:1}
+
+@media (min-width:900px){
+  #sheet{left:16px;right:auto;top:16px;bottom:16px;width:400px;height:auto;border-radius:28px;border-bottom:1px solid var(--line);transform:none!important}
+  #grab{cursor:default;padding-top:18px}#grab:before{display:none}
+  #body{padding-bottom:24px}
+  #top{left:432px;max-width:560px;padding-top:16px}
+  .leaflet-bottom.leaflet-right{bottom:0}
+  #toast{bottom:32px}
+  #zoomhint{left:calc(432px + (100vw - 432px)/2);top:124px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Karte der Parkplätze in Zürich"></div>
+
+<div id="top">
+  <div class="searchrow">
+    <label class="search glass" id="searchbox">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#6EA8FF" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="m12.5 12.5 3.5 3.5"/></svg>
+      <input id="q" type="text" inputmode="search" placeholder="Wohin in Zürich?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Ziel suchen">
+      <button class="x" id="qx" aria-label="Ziel löschen"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+    </label>
+    <button class="rbtn glass" id="loc" aria-label="Mein Standort"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M17 3 3 9l6 2 2 6 6-14Z"/></svg></button>
+  </div>
+  <div id="results" class="glass" role="listbox"></div>
+  <div class="chips" id="chips" role="group" aria-label="Anzeigen">
+    <button class="chip glass" data-f="g" style="--c:#62D6A0"><i></i>Parkhäuser</button>
+    <button class="chip glass" data-f="b" style="--c:#6EA8FF"><i></i>Blaue Zone</button>
+    <button class="chip glass" data-f="w" style="--c:#F2F6FF"><i></i>Weisse Zone</button>
+    <button class="chip glass" data-f="h" style="--c:#C9A6FF"><i></i>Behindertenplätze</button>
+  </div>
+</div>
+<div id="zoomhint" class="glass">Näher zoomen, um einzelne Plätze anzutippen</div>
+
+<section id="sheet" aria-label="Parkplätze">
+  <div id="grab">
+    <div class="hd">
+      <div><h1 id="h1">Parking Zürich</h1><p id="sub">Lade Live-Daten …</p></div>
+      <div class="live" id="live"><i></i><span>–</span></div>
+    </div>
+  </div>
+  <div id="body"></div>
+</section>
+<div id="toast" class="glass" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
+<script src="data.js"></script>
+<script>
+(()=>{'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PLS='https://www.pls-zh.ch/plsFeed/rss', PDD='https://api.parkendd.de/Zuerich';
+const SEARCH='https://api3.geo.admin.ch/rest/services/api/SearchServer';
+const CENTER=[47.3745,8.5390];
+const DUR_OPTS=[0.5,1,2,4,8];
+const CLS={0:{n:'Blaue Zone',c:'#6EA8FF',f:'b'},1:{n:'Weisse Zone, Niedertarif',c:'#F2F6FF',f:'w'},5:{n:'Weisse Zone, Hochtarif',c:'#F2F6FF',f:'w'},2:{n:'Weisse Zone, gratis',c:'#62D6A0',f:'w'},3:{n:'Behindertenparkplatz',c:'#C9A6FF',f:'h'},4:{n:'Für Elektrofahrzeuge',c:'#62D6A0',f:'w'}};
+const HOCH=[[0.5,1],[1,3],[2,7.5],[3,9.5],[4,11.5]];
+
+/* ---------- state ---------- */
+const store={get(k,d){try{const v=localStorage.getItem('pz.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pz.'+k,JSON.stringify(v))}catch(e){}}};
+const S={dur:store.get('dur',2),sort:store.get('sort','near'),filt:Object.assign({g:true,b:true,w:true,h:false},store.get('filt',{})),ref:null,at:null,rec:null,live:{},liveAt:null,liveErr:false,view:{t:'list'},hist:store.get('hist',{})};
+if(!DUR_OPTS.includes(S.dur))S.dur=2;
+
+/* ---------- helpers ---------- */
+const fmtCHF=v=>v==null?'–':v===0?'gratis':'CHF '+v.toFixed(2);
+const fmtDur=h=>h<1?Math.round(h*60)+' Min.':(Number.isInteger(h)?h:h.toFixed(1))+' Std.';
+const fmtMin=m=>m>=1440?(m/1440)+' Tage':m>=60?(m%60?(m/60).toFixed(1):m/60)+' Std.':m+' Min.';
+const hhmm=d=>d.toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'});
+function dist(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
+const fmtDist=m=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km';
+const walk=m=>Math.max(1,Math.round(m*1.25/80))+' Min. zu Fuss';
+const when=()=>S.at&&S.at>Date.now()+6e4?new Date(S.at):new Date();
+const later=()=>!!(S.at&&S.at-Date.now()>30*6e4);
+function fmtWhen(d){const a=new Date();a.setHours(0,0,0,0);const b=new Date(d);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);
+  return(n===0?'heute':n===1?'morgen':d.toLocaleDateString('de-CH',{weekday:'short'}).replace('.',''))+' '+hhmm(d)}
+function altAt(g,t){const a=g.alt;if(!a)return -1;const day=t.getDay(),h=t.getHours()+t.getMinutes()/60;
+  for(let i=0;i<a.length;i++){const x=a[i];if(x.d&&!x.d.includes(day))continue;if(x.f<x.t?(h>=x.f&&h<x.t):(h>=x.f||h<x.t))return i}return -1}
+function isOpen(g,t){if(!g.hrs)return true;const h=t.getHours()+t.getMinutes()/60,[f,to]=g.hrs;return f<to?(h>=f&&h<to):(h>=f||h<to)}
+/* Parkhauspreis ab Ankunftszeit: Aufenthalt in Tarifabschnitte teilen (Normal, Nacht, Sonntag) */
+function gPrice(g,h,t0){if(!g.tar)return null;const mins={},start=t0.getTime(),tot=Math.round(h*60);
+  for(let m=0;m<tot;m+=5){const k=altAt(g,new Date(start+m*6e4));mins[k]=(mins[k]||0)+Math.min(5,tot-m)}
+  let v=0;const parts={};
+  for(const k in mins){const hh=mins[k]/60;if(+k<0)v+=cost(g.tar,hh);else{const x=g.alt[k];
+    v+=x.flat!=null?x.flat:x.s?cost({steps:x.s,incr:x.i},hh):Math.ceil(hh/x.r[0]-1e-6)*x.r[1];parts[x.n]=(parts[x.n]||0)+hh}}
+  if(g.tar.cap!=null)v=Math.min(v,g.tar.cap*Math.ceil(h/24));
+  const pl=Object.entries(parts).map(([n,hh])=>({n,h:hh}));
+  return{v:Math.round(v*100)/100,parts:pl,approx:pl.length>0,closed:!isOpen(g,t0)}}
+const fmtP=p=>p==null?'Tarif unbekannt':(p.approx&&p.v>0?'ca. ':'')+fmtCHF(p.v);
+function cost(t,h){
+  if(!t)return null;const s=t.steps||[];let v=null;
+  for(const [d,p] of s){if(h<=d+1e-9){v=p;break}}
+  if(v==null){const last=s.length?s[s.length-1]:[0,0];
+    if(t.incr)v=last[1]+Math.ceil((h-last[0])/t.incr[0]-1e-9)*t.incr[1];
+    else v=t.cap??last[1]}
+  if(t.cap!=null)v=Math.min(v,t.cap);return v}
+function level(g){const L=S.live[g.id];if(!L||L.free==null)return{k:'none',c:'var(--none)',txt:L&&L.state==='closed'?'zu':'?'};
+  const cap=g.kurz||g.total,r=cap&&L.free<=cap?L.free/cap:null;
+  const k=L.free<=0?'full':(L.free<=10||(r!=null&&r<.1))?'low':'ok';
+  return{k,c:`var(--${k})`,txt:String(L.free),r}}
+/* Blaue Zone: bis wann darf man mit Parkscheibe stehen */
+function blueUntil(t){const d=new Date(t);const mk=(add,h,mi)=>{const x=new Date(d);x.setDate(x.getDate()+add);x.setHours(h,mi,0,0);return x};
+  const day=d.getDay();if(day===0)return mk(1,9,0);
+  let m=d.getHours()*60+d.getMinutes();m=Math.ceil((m+.01)/30)*30; // Scheibe auf nächste halbe Stunde
+  if(m<480)return mk(0,9,0);if(m>=1080)return mk(day===6?2:1,9,0);
+  if(m>=690&&m<810)return mk(0,14,30);return mk(0,0,m+60)}
+/* gebührenpflichtige Stunden Mo–Sa 9–20 Uhr */
+function billable(t,h){let b=0,cur=new Date(t).getTime();const end=cur+h*36e5;
+  while(cur<end){const d=new Date(cur),nx=Math.min(end,cur+15*6e4);const hr=d.getHours();if(d.getDay()!==0&&hr>=9&&hr<20)b+=(nx-cur)/36e5;cur=nx}return Math.round(b*4)/4}
+function streetPrice(cls,maxMin,h,now=new Date()){
+  if(cls===0){const u=blueUntil(now),need=new Date(now.getTime()+h*36e5);
+    return need<=u?{v:0,txt:'gratis',sub:'Parkscheibe, bis '+hhmm(u)}:{v:15,txt:'ca. CHF 15',sub:'Tagesbewilligung nötig'}}
+  if(cls===3)return{v:0,txt:'gratis',sub:'nur mit Ausweis für Gehbehinderte'};
+  if(maxMin&&h*60>maxMin)return{v:null,txt:'zu kurz',sub:'max. '+fmtMin(maxMin)};
+  if(cls===2||cls===4)return{v:0,txt:'gratis',sub:maxMin?'max. '+fmtMin(maxMin):'ohne Zeitlimit laut Daten'};
+  const b=billable(now,h);if(b===0)return{v:0,txt:'gratis',sub:'gebührenfreie Zeit'};
+  const v=cls===5?cost({steps:HOCH,incr:[1,2]},b):Math.ceil(b*2)/2*0.5;
+  return{v,txt:'ca. CHF '+v.toFixed(2),sub:(cls===5?'Hochtarif':'Niedertarif')+(maxMin?', max. '+fmtMin(maxMin):'')}}
+
+/* ---------- street data ---------- */
+const raw=STREET_RAW.split(','),N=raw.length/3;
+const LAT=new Float32Array(N),LNG=new Float32Array(N),MX=new Float64Array(N),MY=new Float64Array(N),COD=new Uint8Array(N);
+const GRID=new Map(),GZ=65536;
+{let la=0;for(let i=0;i<N;i++){la+=+raw[i*3];const lat=47.3+la/1e5,lng=8.44+raw[i*3+1]/1e5;LAT[i]=lat;LNG[i]=lng;COD[i]=+raw[i*3+2];
+  const mx=(lng+180)/360,s=Math.sin(lat*Math.PI/180),my=.5-Math.log((1+s)/(1-s))/(4*Math.PI);MX[i]=mx;MY[i]=my;
+  const k=Math.floor(mx*GZ)*GZ+Math.floor(my*GZ);let a=GRID.get(k);if(!a)GRID.set(k,a=[]);a.push(i)}}
+const clsOf=i=>COD[i]>>4, durOf=i=>DURS[COD[i]&15];
+const visible=i=>S.filt[CLS[clsOf(i)].f];
+function near(lat,lng,r){const out=[];const dLat=r/111320,dLng=r/(111320*Math.cos(lat*Math.PI/180));
+  const mx0=(lng-dLng+180)/360,mx1=(lng+dLng+180)/360;const my=la=>{const s=Math.sin(la*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+  const cx0=Math.floor(mx0*GZ),cx1=Math.floor(mx1*GZ),cy0=Math.floor(my(lat+dLat)*GZ),cy1=Math.floor(my(lat-dLat)*GZ);
+  for(let cx=cx0;cx<=cx1;cx++)for(let cy=cy0;cy<=cy1;cy++){const a=GRID.get(cx*GZ+cy);if(a)for(const i of a)if(dist(lat,lng,LAT[i],LNG[i])<=r)out.push(i)}
+  return out}
+
+/* ---------- map ---------- */
+const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:12,maxZoom:19,maxBounds:[[47.28,8.36],[47.48,8.72]],maxBoundsViscosity:.8,zoomSnap:.5,tap:false}).setView(store.get('c',CENTER),store.get('z',14.5));
+map.attributionControl.setPrefix('');
+function rasterBase(){L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-grau/default/current/3857/{z}/{x}/{y}.jpeg',{maxNativeZoom:18,maxZoom:19,className:'base',attribution:'Karte © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> · Daten: Stadt Zürich'}).addTo(map)}
+let glOK=false;try{const cv=document.createElement('canvas');glOK=!!(window.maplibregl&&L.maplibreGL&&(cv.getContext('webgl2')||cv.getContext('webgl')))}catch(e){}
+if(glOK){try{const gl=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/fiord',attributionControl:false,interactive:false}).addTo(map);
+    map.attributionControl.addAttribution('<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Daten: Stadt Zürich');
+    const mm=gl.getMaplibreMap();let loaded=false;mm.on('load',()=>loaded=true);setTimeout(()=>{if(!loaded){gl.remove();rasterBase()}},9000)}catch(e){rasterBase()}}
+else rasterBase();
+L.polygon(HOCHTARIF.map(p=>p.map(([x,y])=>[y,x])),{color:'#E2BE73',weight:1,opacity:.5,dashArray:'4 5',fillColor:'#E2BE73',fillOpacity:.04,interactive:false}).addTo(map);
+
+const StreetLayer=L.GridLayer.extend({createTile(co){
+  const sz=this.getTileSize().x,dpr=Math.min(2,window.devicePixelRatio||1),c=document.createElement('canvas');c.width=c.height=sz*dpr;c.style.width=c.style.height=sz+'px';
+  const ctx=c.getContext('2d');ctx.scale(dpr,dpr);const z=co.z,n=Math.pow(2,z),world=sz*n;
+  const r=z<=12.5?.9:z<=13.5?1.2:z<=14.5?1.7:z<=15.5?2.4:z<=16.5?3.6:z<=17.5?5:6.5;
+  const sh=GZ/n; // z16-Zellen pro Kachel
+  const cx0=Math.floor(co.x*sh)-1,cx1=Math.ceil((co.x+1)*sh),cy0=Math.floor(co.y*sh)-1,cy1=Math.ceil((co.y+1)*sh);
+  const ox=co.x*sz,oy=co.y*sz;ctx.globalAlpha=z<15?.8:.95;
+  for(let cx=cx0;cx<=cx1;cx++)for(let cy=cy0;cy<=cy1;cy++){const a=GRID.get(cx*GZ+cy);if(!a)continue;
+    for(const i of a){if(!visible(i))continue;const x=MX[i]*world-ox,y=MY[i]*world-oy;if(x<-r||y<-r||x>sz+r||y>sz+r)continue;
+      const cl=clsOf(i);ctx.fillStyle=CLS[cl].c;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();
+      if(z>=16){ctx.lineWidth=1;ctx.strokeStyle=cl===5?'#E2BE73':'rgba(6,20,43,.9)';ctx.stroke()}}}
+  return c}});
+const street=new StreetLayer({className:'street-tiles',updateWhenZooming:false,keepBuffer:1,zIndex:300}).addTo(map);
+
+const gLayer=L.layerGroup().addTo(map),marks={};
+function drawGarages(){const small=map.getZoom()<13;
+  for(const g of GARAGES){const lv=level(g),sel=S.view.t==='g'&&S.view.id===g.id,rc=!sel&&S.view.t==='list'&&S.rec===g.id;
+    const html=`<div class="gm${sel?' sel':''}${rc?' rec':''}${small&&!sel&&!rc?' small':''}" style="--c:${lv.c}"><b class="num">${esc(lv.txt)}</b></div>`;
+    if(!marks[g.id]){marks[g.id]=L.marker([g.lat,g.lng],{icon:L.divIcon({className:'',html,iconSize:[0,0]}),keyboard:false,riseOnHover:true}).on('click',()=>openGarage(g.id,true));gLayer.addLayer(marks[g.id])}
+    else marks[g.id].setIcon(L.divIcon({className:'',html,iconSize:[0,0]}));
+    marks[g.id].setZIndexOffset(sel?1000:lv.k==='none'?-100:0)}
+  if(S.filt.g){if(!map.hasLayer(gLayer))gLayer.addTo(map)}else gLayer.remove()}
+let refMark=null,spotMark=null;
+function drawRef(){if(refMark){refMark.remove();refMark=null}
+  if(S.ref)refMark=L.marker([S.ref.lat,S.ref.lng],{icon:L.divIcon({className:'',html:`<div class="pin${S.ref.gps?' me':''}"></div>`,iconSize:[0,0]}),interactive:false,zIndexOffset:500}).addTo(map)}
+function setSpot(i){if(spotMark){spotMark.remove();spotMark=null}
+  if(i!=null)spotMark=L.marker([LAT[i],LNG[i]],{icon:L.divIcon({className:'',html:'<div class="spot"></div>',iconSize:[0,0]}),interactive:false,zIndexOffset:900}).addTo(map)}
+const refPoint=()=>S.ref||{lat:map.getCenter().lat,lng:map.getCenter().lng,label:'Kartenmitte',center:true};
+
+map.on('click',e=>{$('#q').blur();closeResults();
+  if(map.getZoom()<16){if(S.filt.b||S.filt.w||S.filt.h){hint()}return}
+  const p=map.latLngToContainerPoint(e.latlng);let best=-1,bd=18;
+  for(const i of near(e.latlng.lat,e.latlng.lng,25)){if(!visible(i))continue;const q=map.latLngToContainerPoint([LAT[i],LNG[i]]),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=i}}
+  if(best>=0)openSpot(best)});
+let hintT;function hint(){const h=$('#zoomhint');h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),2200)}
+let moveT;map.on('moveend zoomend',()=>{store.set('c',[map.getCenter().lat,map.getCenter().lng]);store.set('z',map.getZoom());
+  clearTimeout(moveT);moveT=setTimeout(()=>{if(S.view.t==='list'&&!S.ref)renderDyn()},180)});
+let wasSmall=map.getZoom()<13;map.on('zoomend',()=>{const s=map.getZoom()<13;if(s!==wasSmall){wasSmall=s;drawGarages()}});
+
+/* ---------- live data ---------- */
+async function loadLive(){let ok=false;
+  try{const r=await fetch(PLS,{cache:'no-store'});if(!r.ok)throw 0;const doc=new DOMParser().parseFromString(await r.text(),'text/xml');let newest=0;
+    doc.querySelectorAll('item').forEach(it=>{const link=it.querySelector('link')?.textContent||'',pid=(link.match(/pid=([\w-]+)/)||[])[1];if(!pid)return;
+      const m=(it.querySelector('description')?.textContent||'').trim().match(/^(\S+)\s*\/\s*(\S+)/),ts=Date.parse(it.querySelector('pubDate')?.textContent||'')||null;
+      const free=m&&/^\d+$/.test(m[2])&&m[1]==='open'?+m[2]:null;S.live[pid]={state:m?m[1]:'?',free,ts,link};if(ts&&free!=null)newest=Math.max(newest,ts);ok=true});
+    if(ok)S.liveAt=new Date(newest||Date.now())}catch(e){}
+  if(!ok){try{const d=await(await fetch(PDD,{cache:'no-store'})).json();
+      for(const l of d.lots){const g=GARAGES.find(x=>x.name===l.name);if(!g)continue;S.live[g.id]={state:l.state,free:l.state==='open'?l.free:null,ts:Date.parse(d.last_updated+'Z')};ok=true}
+      if(ok)S.liveAt=new Date(d.last_updated+'Z')}catch(e){}}
+  S.liveErr=!ok;
+  if(ok){const now=Date.now();for(const g of GARAGES){const L=S.live[g.id];if(!L||L.free==null)continue;const h=(S.hist[g.id]||[]).filter(x=>now-x[0]<3*36e5);
+      if(!h.length||now-h[h.length-1][0]>4*6e4)h.push([now,L.free]);S.hist[g.id]=h}store.set('hist',S.hist)}
+  drawGarages();renderHead();if(S.view.t==='list'){renderDyn();syncWhen()}else render(true)}
+function trend(g){const h=S.hist[g.id],L=S.live[g.id];if(!h||!L||L.free==null)return null;const now=Date.now();
+  const old=h.find(x=>now-x[0]>=12*6e4&&now-x[0]<=75*6e4);if(!old)return null;const d=L.free-old[1],min=Math.round((now-old[0])/6e4);
+  if(Math.abs(d)<Math.max(3,(g.kurz||g.total||100)*.02))return{t:'stabil',min};return{t:d<0?'füllt sich':'leert sich',d,min}}
+
+/* ---------- render ---------- */
+function renderHead(){const withData=GARAGES.filter(g=>S.live[g.id]&&S.live[g.id].free!=null),free=withData.filter(g=>S.live[g.id].free>0);
+  const lv=$('#live');lv.classList.toggle('err',S.liveErr);lv.querySelector('span').textContent=S.liveErr?'offline':S.liveAt?'live · '+hhmm(S.liveAt):'–';
+  if(S.view.t!=='list')return;
+  const rp=refPoint();$('#h1').textContent=rp.center?'Parking Zürich':rp.gps?'In deiner Nähe':rp.label;
+  if(later()&&!S.liveErr&&withData.length){$('#sub').textContent=`Preise für ${fmtWhen(when())} · freie Plätze Stand jetzt`;return}
+  $('#sub').textContent=S.liveErr?'Live-Daten nicht erreichbar. Standorte und Tarife stimmen trotzdem.':withData.length?`${free.length} von ${withData.length} Parkhäusern haben Platz · ${withData.reduce((a,g)=>a+S.live[g.id].free,0).toLocaleString('de-CH')} freie Plätze`:'Lade Live-Daten …'}
+function segHTML(){return `<div class="seg" role="group" aria-label="Parkdauer">${DUR_OPTS.map(d=>`<button data-dur="${d}" aria-pressed="${d===S.dur}">${d<1?'30 Min.':d+' Std.'}</button>`).join('')}</div>`}
+function streetCard(rp){const R=250,ids=near(rp.lat,rp.lng,R);if(!ids.length)return `<div class="card" style="color:var(--ice);font-size:14px">Keine öffentlichen Strassenparkplätze im Umkreis von ${R} m.</div>`;
+  const grp={};for(const i of ids){const c=clsOf(i);if(c===3||c===4)continue;const k=c===5?5:c;(grp[k]=grp[k]||[]).push(i)}
+  const rows=[];const now=when();
+  for(const c of [0,2,1,5]){const a=grp[c];if(!a)continue;let ok=0,best=null;const durs=new Set();
+    for(const i of a){const p=streetPrice(c,durOf(i),S.dur,now);if(p.v!=null){ok++;if(!best||p.v<best.v)best=p}durs.add(durOf(i))}
+    const mx=[...durs].filter(Boolean).sort((x,y)=>x-y);const p=best||{txt:'zu kurz',sub:'max. '+fmtMin(mx[mx.length-1]||0)};
+    rows.push(`<div class="srow" style="--c:${CLS[c].c}"><div class="t"><i></i><div>${esc(CLS[c].n)}<small>${a.length} Plätze${c!==0&&ok<a.length&&ok>0?`, ${ok} davon für ${fmtDur(S.dur)}`:''}</small></div></div><div class="p">${esc(p.txt)}<small>${esc(p.sub)}</small></div></div>`)}
+  if(!rows.length)return '';
+  return `<button class="card street" id="streetcard" aria-label="Strassenparkplätze auf der Karte zeigen">${rows.join('')}</button>`}
+function whenHTML(){const t=when(),base=new Date();base.setHours(0,0,0,0);const sel=new Date(t);sel.setHours(0,0,0,0);const off=Math.round((sel-base)/864e5);
+  const opts=[];for(let i=0;i<7;i++){const d=new Date(base);d.setDate(d.getDate()+i);opts.push(`<option value="${i}"${i===off?' selected':''}>${i===0?'Heute':i===1?'Morgen':d.toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'numeric'})}</option>`)}
+  return `<div class="when"><span class="wl">Ankunft</span><button data-now aria-pressed="${!S.at}">Jetzt</button><select id="wday" aria-label="Tag der Ankunft">${opts.join('')}</select><input id="wtime" type="time" step="300" aria-label="Uhrzeit der Ankunft" value="${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}"></div>`}
+function syncWhen(){const w=$('#wtime'),d=$('#wday'),b=document.querySelector('[data-now]');if(!w||!d||!b)return;b.setAttribute('aria-pressed',!S.at);
+  if(!S.at&&document.activeElement!==w&&document.activeElement!==d){const t=new Date();w.value=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');d.value='0'}}
+function readWhen(){const w=$('#wtime'),d=$('#wday');if(!w||!d||!w.value)return;const[h,m]=w.value.split(':').map(Number),t=new Date();t.setDate(t.getDate()+(+d.value||0));t.setHours(h,m,0,0);
+  S.at=t.getTime()>Date.now()+6e4?t.getTime():null;syncWhen();renderDyn()}
+function pickRec(rows){let best=null;const ok=[],F=later();
+  for(const r of rows){if(!r.p||r.p.closed||(!F&&r.lv.k==='full')||r.d>2000)continue;r.w=Math.max(1,Math.round(r.d*1.25/80));
+    r.sc=r.p.v+r.d*1.25/80+(F?0:(r.lv.k==='low'?3:0)+(r.lv.k==='none'?4:0));ok.push(r);if(!best||r.sc<best.sc)best=r}
+  if(!best)return null;const nearest=ok.slice().sort((a,b)=>a.d-b.d)[0];let why;
+  if(nearest===best)why=F?'Am nächsten beim Ziel.':best.lv.k==='none'?'Am nächsten. Ob es Platz hat, ist gerade nicht bekannt.':best.lv.k==='low'?'Am nächsten, aber es wird knapp.':'Am nächsten und es hat Platz.';
+  else{const diff=nearest.p.v-best.p.v,extra=best.w-nearest.w,far=extra>0?`, dafür ${extra} Min. weiter zu Fuss`:'';
+    why=!F&&nearest.lv.k==='low'?`${nearest.g.name} liegt näher, hat aber nur noch ${nearest.lv.txt} ${nearest.lv.txt==='1'?'Platz':'Plätze'} frei.`
+      :!F&&nearest.lv.k==='none'?`${nearest.g.name} liegt näher, meldet aber keine Belegung.`
+      :diff>=0.5?`CHF ${diff.toFixed(2)} günstiger als ${nearest.g.name}${far}.`:'Bestes Verhältnis von Fussweg und Preis.'}
+  return Object.assign(best,{why})}
+function recHTML(r){if(!r)return `<div class="card" style="color:var(--ice);font-size:14px">Im Umkreis von 2 km hat zu dieser Zeit kein Parkhaus Platz.</div>`;
+  const g=r.g;return `<div class="rec"><button class="recmain" data-g="${g.id}"><span class="rn">${esc(g.name)}</span><span class="rs num">${r.w} Min. zu Fuss · ${fmtP(r.p)} für ${fmtDur(S.dur)} · ${r.lv.k==='none'?'Belegung unbekannt':(later()?'jetzt ':'')+esc(r.lv.txt)+' frei'}</span><span class="rw">${esc(r.why)}${later()?' Wie voll es dann ist, lässt sich noch nicht sagen.':''}</span></button>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=driving" target="_blank" rel="noopener">Route starten</a><button data-g="${g.id}">Details</button></div></div>`}
+function dynHTML(){const rp=refPoint(),t=when();
+  const rows=GARAGES.map(g=>({g,d:dist(rp.lat,rp.lng,g.lat,g.lng),lv:level(g),p:gPrice(g,S.dur,t)}));
+  const rec=pickRec(rows);S.rec=rec?rec.g.id:null;
+  if(S.sort==='near')rows.sort((a,b)=>a.d-b.d);
+  else if(S.sort==='free')rows.sort((a,b)=>(S.live[b.g.id]?.free??-1)-(S.live[a.g.id]?.free??-1));
+  else rows.sort((a,b)=>(a.lv.k==='full')-(b.lv.k==='full')||(a.p?a.p.v:1e9)-(b.p?b.p.v:1e9)||a.d-b.d);
+  return `<div class="lbl">Empfehlung <span>${rp.center?'für diesen Kartenausschnitt':rp.gps?'für deinen Standort':'für '+esc(rp.label)}</span></div>${recHTML(rec)}
+  <div class="lbl">Auf der Strasse <span>im Umkreis von 250 m</span></div>${streetCard(rp)}
+  <div class="lbl">Parkhäuser <span class="sort" role="group" aria-label="Sortierung">${[['near','Nähe'],['free','Frei'],['price','Preis']].map(([k,x])=>`<button data-sort="${k}" aria-pressed="${S.sort===k}">${x}</button>`).join('')}</span></div>
+  ${rows.map(({g,d,lv,p})=>{const L=S.live[g.id];return `<button class="g" data-g="${g.id}" style="--c:${lv.c}"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${p&&p.closed?'zu dieser Zeit geschlossen':p==null?'Tarif unbekannt':fmtP(p)+' für '+fmtDur(S.dur)}</div>${lv.r!=null?`<div class="bar"><i style="width:${Math.max(3,Math.round(lv.r*100))}%"></i></div>`:''}</div><div class="f"><b class="num">${lv.k==='none'?'–':esc(lv.txt)}</b><small>${lv.k==='none'?(L&&L.state==='closed'?'geschlossen':'keine Daten'):lv.k==='full'?'besetzt':'frei'}</small></div></button>`}).join('')}
+  <p class="note">Freie Plätze: Parkleitsystem der Stadt Zürich, laufend aktualisiert. Für Strassenparkplätze gibt es keine Live-Belegung, die Karte zeigt Lage, Zone und Zeitlimit. Preise sind Richtwerte: Nacht- und Sonntagstarife sind eingerechnet, Feiertage nicht. Massgebend sind Parkuhr, Signalisation und Aushang im Parkhaus. Tarife Stand 2. Dezember 2026.</p>`}
+function renderDyn(){const d=$('#dyn');if(!d){return}const prev=S.rec;d.innerHTML=dynHTML();renderHead();if(S.rec!==prev)drawGarages()}
+function listHTML(){return `<div class="view">${segHTML()}${whenHTML()}<div id="dyn">${dynHTML()}</div></div>`}
+function garageHTML(g){const L=S.live[g.id],lv=level(g),cap=g.kurz||g.total,C=2*Math.PI*48,r=lv.r??(lv.k==='none'?0:1),tr=trend(g),rp=refPoint(),t0=when(),pr=gPrice(g,S.dur,t0);
+  const groups=[];let cur=null;for(const line of g.raw.slice(1)){if(/:$|Tarif/.test(line)&&!/CHF/.test(line)){cur={h:line.replace(/:$/,''),l:[]};groups.push(cur)}else{if(!cur){cur={h:'',l:[]};groups.push(cur)}cur.l.push(line)}}
+  const rawHTML=groups.map(x=>(x.h?`<li class="h">${esc(x.h)}</li>`:'')+pairUp(x.l).map(l=>`<li>${esc(l)}</li>`).join('')).join('');
+  return `<div class="view"><button class="back glass" data-back><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3 4.5 7l4 4"/></svg>Alle Parkplätze</button>
+  <div class="kick">${esc(g.kind)}${g.open?' · '+esc(g.open):''}</div><h2 class="dt">${esc(g.name)}</h2><div class="da">${esc(g.addr)} · ${fmtDist(dist(rp.lat,rp.lng,g.lat,g.lng))} ${rp.center?'von der Kartenmitte':rp.gps?'von dir':'vom Ziel'}</div>
+  <div class="card hero"><div class="ring"><svg role="img" aria-label="${lv.k==='none'?'keine Live-Daten':lv.txt+' freie Plätze'}" width="112" height="112" viewBox="0 0 112 112" fill="none"><circle cx="56" cy="56" r="48" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle class="v" cx="56" cy="56" r="48" stroke="${lv.c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,r))}" transform="rotate(-90 56 56)"/></svg><span><b class="num" style="color:${lv.c}">${lv.k==='none'?'–':esc(lv.txt)}</b><small>${lv.k==='none'?'keine Daten':'frei'}</small></span></div>
+  <div class="facts"><div><span>Plätze</span><span class="num">${g.total??'–'}${g.kurz?` (${g.kurz} Kurzzeit)`:''}</span></div><div><span>Tendenz</span><span>${tr?esc(tr.t)+(tr.d?` (${tr.d>0?'+':''}${tr.d} in ${tr.min} Min.)`:''):'nach 15 Min.'}</span></div><div><span>Gemeldet</span><span class="num">${L&&L.ts?hhmm(new Date(L.ts))+' Uhr':'–'}</span></div><div><span>${fmtDur(S.dur)}</span><span class="num">${pr&&pr.closed?'geschlossen':fmtP(pr).replace('Tarif unbekannt','–')}</span></div></div></div>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=driving" target="_blank" rel="noopener">Route</a><a href="https://maps.apple.com/?daddr=${g.lat},${g.lng}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a><a href="${esc(L&&/^https:\/\/www\.pls-zh\.ch\//.test(L.link||'')?L.link:'https://www.pls-zh.ch/')}" target="_blank" rel="noopener">Details</a></div>
+  ${g.tar?`<div class="lbl">Was kostet es <span>Ankunft ${S.at?fmtWhen(t0):'jetzt'}</span></div><div class="prices">${[1,2,4,8].map(d=>{const v=gPrice(g,d,t0).v;return `<div class="${d===S.dur?'on':''}"><b class="num">${v.toFixed(v%1?2:0)}</b>${d} Std.</div>`}).join('')}</div>${pr&&pr.closed?'<p class="note">Zur gewählten Ankunftszeit ist das Parkhaus laut Betreiber geschlossen.</p>':pr&&pr.parts.length?`<p class="note">Für ${fmtDur(S.dur)} gerechnet mit ${pr.parts.map(x=>fmtDur(Math.round(x.h*4)/4)+' '+esc(x.n)).join(' und ')}${pr.parts.reduce((a,x)=>a+x.h,0)<S.dur-.01?', der Rest zum Normaltarif':''}.</p>`:''}`:''}
+  ${rawHTML?`<details class="card" style="margin-top:12px"><summary>Tarif laut Betreiber<svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#6EA8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg></summary><ul class="raw">${rawHTML}</ul></details>`:'<p class="note">Für dieses Parkhaus liegt kein Tarif vor.</p>'}
+  <p class="note">Tendenz vergleicht die Zahlen, seit du die App offen hast. Preise sind Richtwerte, wie genau ein Parkhaus über Tarifwechsel hinweg abrechnet, steht im Aushang.</p></div>`}
+function pairUp(l){const o=[];for(let i=0;i<l.length;i++){if(i+1<l.length&&/^CHF\s*[\d.]+$/.test(l[i+1])&&!/CHF/.test(l[i])){o.push(l[i]+' · '+l[i+1]);i++}else o.push(l[i].replace(/\s*\/\s*CHF/,' · CHF'))}return o}
+function spotHTML(i){const c=clsOf(i),mx=durOf(i),t0=when(),p=streetPrice(c,mx,S.dur,t0),u=blueUntil(t0);
+  const rules=c===0?`<li>Parkscheibe gut sichtbar hinlegen und auf die nächste halbe Stunde stellen.</li><li><b>Montag bis Samstag, 8 bis 18 Uhr:</b> eine Stunde. Bei Ankunft zwischen 11.30 und 13.30 Uhr bis 14.30 Uhr.</li><li><b>Ab 18 Uhr und am Sonntag:</b> frei bis 9 Uhr am nächsten Werktag.</li><li>Wer ${S.at?fmtWhen(t0):'jetzt'} parkiert, darf bis <b>${hhmm(u)} Uhr</b> stehen. Länger geht nur mit Tagesbewilligung oder Anwohnerparkkarte.</li>`
+    :c===3?`<li>Nur mit Parkkarte für gehbehinderte Personen.</li>`
+    :c===2||c===4?`<li>${c===4?'Reserviert für Elektrofahrzeuge. ':''}Keine Gebühr laut Daten der Stadt.</li>${mx?`<li>Höchstparkdauer <b>${fmtMin(mx)}</b>.</li>`:''}<li>Zeiten und Ausnahmen stehen auf der Signalisation vor Ort.</li>`
+    :`<li>Gebührenpflichtig, bezahlen an der Parkuhr oder per App (EasyPark, Parkingpay, TWINT).</li>${mx?`<li>Höchstparkdauer <b>${fmtMin(mx)}</b>.</li>`:''}<li>${c===5?'<b>Hochtarifzone:</b> CHF 1 für 30 Min., CHF 3 für 1 Std., CHF 7.50 für 2 Std., danach CHF 2 pro Stunde. Montag bis Samstag, 9 bis 20 Uhr.':'<b>Niedertarifzone:</b> rund 50 Rappen pro Stunde. Die genauen Zeiten stehen auf der Parkuhr.'}</li>`;
+  return `<div class="view"><button class="back glass" data-back><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 3 4.5 7l4 4"/></svg>Alle Parkplätze</button>
+  <div class="kick">Strassenparkplatz</div><h2 class="dt">${esc(CLS[c].n)}</h2><div class="da">${mx?'Höchstens '+fmtMin(mx):'Kein Zeitlimit in den Daten'} · Belegung unbekannt</div>
+  ${segHTML().replace('class="seg"','class="seg" style="margin-top:14px"')}
+  <div class="card" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-weight:600">${fmtDur(S.dur)} parkieren${S.at?', '+fmtWhen(t0):''}</div><div style="font-size:13px;color:var(--ice);margin-top:2px">${esc(p.sub)}</div></div><div style="font:700 24px var(--disp);white-space:nowrap">${esc(p.txt)}</div></div>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${LAT[i].toFixed(6)},${LNG[i].toFixed(6)}&travelmode=driving" target="_blank" rel="noopener">Route</a><a href="https://maps.apple.com/?daddr=${LAT[i].toFixed(6)},${LNG[i].toFixed(6)}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a></div>
+  <div class="lbl">So gilt es hier</div><ul class="rules">${rules}</ul>
+  <p class="note">Ob der Platz gerade frei ist, weiss niemand: Die Stadt misst die Belegung auf der Strasse nicht. Massgebend ist immer die Signalisation vor Ort.</p></div>`}
+function render(keepScroll){const b=$('#body'),st=b.scrollTop,v=S.view,prevRec=S.rec,wasOpen=keepScroll&&!!b.querySelector('details[open]');
+  b.innerHTML=v.t==='g'?garageHTML(GARAGES.find(g=>g.id===v.id)):v.t==='spot'?spotHTML(v.i):listHTML();
+  if(wasOpen){const dd=b.querySelector('details');if(dd)dd.open=true}if(S.rec!==prevRec)drawGarages();
+  if(keepScroll){b.scrollTop=st;const el=b.firstElementChild;if(el)el.style.animation='none'}else b.scrollTop=0;
+  if(v.t==='list')renderHead();else{$('#h1').textContent=v.t==='g'?'Parkhaus':'Strasse';$('#sub').textContent=v.t==='g'?'Live aus dem Parkleitsystem':'Lage, Zone und Zeitlimit'}}
+function openGarage(id,fromMap){const g=GARAGES.find(x=>x.id===id);S.view={t:'g',id};setSpot(null);drawGarages();render();snapTo(1);
+  if(!fromMap||!map.getBounds().pad(-.2).contains([g.lat,g.lng]))focusOn(g.lat,g.lng,Math.max(map.getZoom(),15.5))}
+function openSpot(i){S.view={t:'spot',i};setSpot(i);drawGarages();render();snapTo(1)}
+function backToList(){S.view={t:'list'};setSpot(null);drawGarages();render()}
+function focusOn(lat,lng,z){const wide=innerWidth>=900,off=wide?[-216,0]:[0,(innerHeight-sheetY())/2-30];
+  const p=map.project([lat,lng],z).add(off);map.flyTo(map.unproject(p,z),z,{duration:.6})}
+
+/* ---------- events ---------- */
+$('#body').addEventListener('click',e=>{const t=e.target.closest('button,[data-back]');if(!t)return;
+  if(t.dataset.dur){S.dur=+t.dataset.dur;store.set('dur',S.dur);if(S.view.t==='list'){document.querySelectorAll('#body [data-dur]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.dur===S.dur));renderDyn()}else render(true);return}
+  if(t.dataset.sort){S.sort=t.dataset.sort;store.set('sort',S.sort);renderDyn();return}
+  if(t.hasAttribute('data-now')){S.at=null;syncWhen();renderDyn();return}
+  if(t.dataset.g){openGarage(t.dataset.g);return}
+  if(t.hasAttribute('data-back')){backToList();return}
+  if(t.id==='streetcard'){const rp=refPoint();if(!S.filt.b&&!S.filt.w){S.filt.b=S.filt.w=true;syncChips();street.redraw()}snapTo(0);map.flyTo([rp.lat,rp.lng],17,{duration:.6})}});
+function syncChips(){document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',!!S.filt[c.dataset.f]));store.set('filt',S.filt)}
+$('#body').addEventListener('change',e=>{if(e.target.id==='wtime'||e.target.id==='wday')readWhen()});
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.filt[c.dataset.f]=!S.filt[c.dataset.f];syncChips();if(c.dataset.f==='g')drawGarages();else street.redraw()});
+/* search */
+let qT,qN=0;const q=$('#q'),res=$('#results');
+function closeResults(){res.classList.remove('open');res.innerHTML=''}
+q.addEventListener('input',()=>{$('#searchbox').classList.toggle('has',!!q.value);clearTimeout(qT);const v=q.value.trim();if(v.length<2){closeResults();return}qT=setTimeout(()=>search(v),260)});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=res.querySelector('button');if(b)b.click()}if(e.key==='Escape'){closeResults();q.blur()}});
+async function search(v){const n=++qN;try{
+    const u=SEARCH+'?type=locations&origins=address,gazetteer&limit=12&sr=4326&lang=de&searchText='+encodeURIComponent(/z[uü]rich/i.test(v)?v:v+' zürich');
+    const d=await(await fetch(u)).json();if(n!==qN)return;
+    const hits=d.results.map(r=>r.attrs).filter(a=>a.lat>47.31&&a.lat<47.44&&a.lon>8.44&&a.lon<8.63).slice(0,6);
+    res.innerHTML='';if(!hits.length){const p=document.createElement('div');p.className='empty';p.textContent='Nichts gefunden in der Stadt Zürich.';res.append(p)}
+    for(const a of hits){const tmp=document.createElement('div');tmp.innerHTML=a.label;const kind=tmp.querySelector('i')?.textContent||'';tmp.querySelector('i')?.remove();
+      const full=tmp.textContent.replace(/\s+/g,' ').trim(),name=full.replace(/\s*\(ZH\).*$/,'').replace(/\s*\d{4} Zürich$/,'');
+      const b=document.createElement('button');b.setAttribute('role','option');b.textContent=name;const s=document.createElement('span');s.textContent=kind||(full.match(/\d{4} Zürich$/)||['Zürich'])[0];b.append(s);
+      b.addEventListener('click',()=>setRef({lat:a.lat,lng:a.lon,label:name}));res.append(b)}
+    res.classList.add('open')}catch(e){if(n===qN){res.innerHTML='<div class="empty">Suche gerade nicht erreichbar.</div>';res.classList.add('open')}}}
+function setRef(r){S.ref=r;closeResults();q.blur();if(r&&!r.gps){q.value=r.label;$('#searchbox').classList.add('has')}$('#loc').classList.toggle('on',!!(r&&r.gps));
+  drawRef();S.view={t:'list'};setSpot(null);drawGarages();if(S.sort!=='near'){S.sort='near';store.set('sort','near')}render();snapTo(1);if(r)focusOn(r.lat,r.lng,16)}
+$('#qx').addEventListener('click',()=>{q.value='';$('#searchbox').classList.remove('has');closeResults();if(S.ref&&!S.ref.gps){S.ref=null;drawRef();backToList()}});
+$('#loc').addEventListener('click',()=>{if(S.ref&&S.ref.gps){S.ref=null;$('#loc').classList.remove('on');drawRef();backToList();return}
+  if(!navigator.geolocation){toast('Standort wird hier nicht unterstützt.');return}
+  toast('Suche deinen Standort …');navigator.geolocation.getCurrentPosition(p=>{const{latitude:lat,longitude:lng}=p.coords;
+    if(lat<47.28||lat>47.48||lng<8.36||lng>8.72){toast('Du bist ausserhalb der Stadt Zürich. Such ein Ziel in der Stadt.');return}
+    q.value='';$('#searchbox').classList.remove('has');setRef({lat,lng,label:'Mein Standort',gps:true});toast('Sortiert nach Nähe zu dir.')},
+    ()=>toast('Standort nicht verfügbar. Erlaube den Zugriff oder such ein Ziel.'),{enableHighAccuracy:true,timeout:9000,maximumAge:30000})});
+let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2800)}
+
+/* ---------- sheet ---------- */
+const sheet=$('#sheet'),grab=$('#grab');let snaps=[0,0,0],snapI=1,curY=0;
+const wide=()=>innerWidth>=900;
+function sheetY(){return wide()?0:sheet.getBoundingClientRect().top}
+function calcSnaps(){const h=sheet.offsetHeight;snaps=[Math.max(0,h-(grab.offsetHeight+64)),Math.round(h*.46),0]}
+function setY(y,anim){curY=y;sheet.classList.toggle('anim',!!anim);sheet.style.setProperty('--y',y+'px');sheet.style.setProperty('--off',y+'px')}
+function snapTo(i){if(wide())return;snapI=i;calcSnaps();setY(snaps[i],true)}
+{let sy=0,start=0,drag=false,moved=false,lastY=0,lastT=0,vel=0;
+  grab.addEventListener('pointerdown',e=>{if(wide())return;drag=true;moved=false;sy=e.clientY;start=curY;lastY=e.clientY;lastT=e.timeStamp;vel=0;grab.setPointerCapture(e.pointerId)});
+  grab.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-sy;if(Math.abs(dy)>4)moved=true;calcSnaps();setY(Math.min(snaps[0],Math.max(0,start+dy)),false);
+    const dt=e.timeStamp-lastT;if(dt>0){vel=(e.clientY-lastY)/dt;lastY=e.clientY;lastT=e.timeStamp}});
+  const end=()=>{if(!drag)return;drag=false;calcSnaps();
+    if(!moved){snapTo(snapI===0?1:snapI===1?2:1);return}
+    const proj=curY+vel*180;let b=0,bd=1e9;snaps.forEach((s,i)=>{const d=Math.abs(s-proj);if(d<bd){bd=d;b=i}});snapTo(b)};
+  grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end)}
+addEventListener('resize',()=>{if(wide()){sheet.style.removeProperty('--y');sheet.style.setProperty('--off','0px')}else snapTo(snapI);map.invalidateSize()});
+
+/* ---------- start ---------- */
+syncChips();drawGarages();render();
+if(wide())sheet.style.setProperty('--off','0px');else{calcSnaps();setY(snaps[1],false)}
+loadLive();setInterval(()=>{if(!document.hidden)loadLive()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.liveAt||Date.now()-S.liveAt>90000))loadLive()});
+window.__pz={S,cost,gPrice,blueUntil,streetPrice,billable,near,map,LAT,LNG,GARAGES,renderDyn};
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
