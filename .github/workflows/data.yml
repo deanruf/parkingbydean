@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Tarife Basel, Bern, St. Gallen
+        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tar_ch.json') == ''
+        continue-on-error: true
+        run: python scripts/tarch.py out
       - name: Weitere Städte
         continue-on-error: true
         run: python scripts/cities.py out
@@ -36,10 +40,6 @@ jobs:
       - name: Tarife abgleichen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tariffs.json') == ''
         run: python scripts/tariffs.py out
-      - name: Tarife Basel, Bern, St. Gallen
-        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tar_ch.json') == ''
-        continue-on-error: true
-        run: python scripts/tarch.py out
       - name: Anlässe holen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/events.json') == ''
         continue-on-error: true
