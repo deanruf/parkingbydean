@@ -1,6 +1,6 @@
 /* Parking Zürich: App-Hülle und Bibliotheken zwischenspeichern, Live-Daten und Karte immer frisch laden */
-const V='pz-2026-12-02b';
-const SHELL=['./','core.js','street.js','manifest.webmanifest','icon-192.png','icon-180.png'];
+const V='pz-2026-12-02c';
+const SHELL=['./','core.js','street.js','manifest.webmanifest','icon-192.png','icon-180.png','vendor/leaflet.js','vendor/leaflet.css','vendor/leaflet-maplibre-gl.js','vendor/maplibre-gl.css','vendor/Inter-latin.woff2','vendor/BricolageGrotesque-latin.woff2'];
 const LIBS=/^https:\/\/(cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|raw\.githubusercontent\.com)\//;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('pz-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

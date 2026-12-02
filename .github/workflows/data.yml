@@ -2,7 +2,8 @@ name: Daten aktualisieren
 on:
   schedule:
     - cron: '*/15 * * * *'   # freie Plätze für die Prognose
-    - cron: '23 1 * * *'     # Tarife abgleichen (UTC)
+    - cron: '23 1 * * *'     # Tarife und Anlässe abgleichen (UTC)
+    - cron: '41 3 1 * *'     # monatlich: Lebenszeichen, damit GitHub den Zeitplan nicht pausiert
   workflow_dispatch:
 permissions:
   contents: write
@@ -26,6 +27,10 @@ jobs:
       - name: Tarife abgleichen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tariffs.json') == ''
         run: python scripts/tariffs.py out
+      - name: Anlässe holen
+        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/events.json') == ''
+        continue-on-error: true
+        run: python scripts/events.py out
       - name: Speichern
         run: |
           cd out
@@ -34,3 +39,10 @@ jobs:
           git add -A
           git commit -q --amend -m "Daten $(date -u +%FT%TZ)" 2>/dev/null || git commit -q -m "Daten $(date -u +%FT%TZ)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:data
+      - name: Lebenszeichen
+        if: github.event.schedule == '41 3 1 * *'
+        run: |
+          date -u +%F > scripts/keepalive.txt
+          git config user.name "parkbydean-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/keepalive.txt && git commit -q -m "Monatliches Lebenszeichen" && git push origin HEAD:main

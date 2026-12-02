@@ -12,12 +12,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:500 700;font-display:swap;src:url(vendor/BricolageGrotesque-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:500 700;font-display:swap;src:url(vendor/BricolageGrotesque-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/Inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 700;font-display:swap;src:url(vendor/Inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{
   color-scheme:dark;
   --night:#06142B; --deck:#0B1D3C; --card:#12284F; --line:rgba(255,255,255,.14); --line2:rgba(255,255,255,.08);
@@ -175,6 +177,26 @@ input{font:inherit;color:inherit}
 .evst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 .evst div{border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line2);padding:9px 4px;text-align:center;font-size:12px;color:var(--ice)}
 .evst div b{display:block;font:700 20px/1.2 var(--disp);color:var(--snow)}
+.legal{display:flex;gap:16px;margin:14px 2px 0;font-size:12px}
+.legal a,.legal button{color:var(--ice);text-decoration:underline;text-underline-offset:2px;font-size:12px}
+.remmenu{display:flex;gap:6px;margin-top:8px}
+.remmenu a,.remmenu button{flex:1;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:var(--snow);text-decoration:none;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.evt{margin-top:10px;padding:10px 14px;border-radius:16px;background:rgba(255,127,127,.1);border:1px solid rgba(255,127,127,.4);font-size:13px;line-height:1.45}
+.evt b{font-weight:600}
+#intro{position:fixed;inset:0;z-index:950;display:flex;align-items:flex-end;justify-content:center;background:rgba(3,10,22,.55);padding:16px 12px calc(16px + var(--sb))}
+#intro .box{width:100%;max-width:440px;border-radius:28px;background:rgba(8,22,46,.97);border:1px solid var(--line);padding:22px 20px 18px;animation:fade .35s var(--ease)}
+#intro .slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#intro .slides::-webkit-scrollbar{display:none}
+#intro .sl{flex:0 0 100%;min-width:0;scroll-snap-align:start;padding-right:4px}
+#intro .ic{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:rgba(110,168,255,.15);color:var(--blue);margin-bottom:12px}
+#intro h2{margin:0;font:700 24px/1.1 var(--disp);letter-spacing:-.4px}
+#intro p{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--ice)}
+#intro .dots{display:flex;gap:6px;justify-content:center;margin:18px 0 14px}
+#intro .dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.2);transition:background .2s,width .2s}
+#intro .dots i.on{background:var(--blue);width:18px}
+#intro .bt{display:flex;gap:8px}
+#intro .bt button{flex:1;height:48px;border-radius:24px;font-size:15px;font-weight:600;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+#intro .bt button.pri{background:var(--blue);color:var(--night);border-color:transparent}
 .note{font-size:12px;line-height:1.5;color:var(--dim);margin:18px 2px 0}
 .note a{color:var(--ice)}
 
@@ -254,7 +276,7 @@ details[open] summary svg{transform:rotate(180deg)}
 <section id="sheet" aria-label="Parkplätze">
   <div id="grab">
     <div class="hd">
-      <div><h1 id="h1">Parking Zürich</h1><p id="sub">Lade Live-Daten …</p></div>
+      <div><h1 id="h1">Parking by Dean</h1><p id="sub">Lade Live-Daten …</p></div>
       <div class="live" id="live"><i></i><span>–</span></div>
     </div>
   </div>
@@ -262,9 +284,9 @@ details[open] summary svg{transform:rotate(180deg)}
 </section>
 <div id="toast" class="glass" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/leaflet-maplibre-gl.js"></script>
 <script src="core.js"></script>
 <script>
 (()=>{'use strict';
@@ -283,7 +305,7 @@ function loadScript(src){return new Promise((ok,no)=>{const x=document.createEle
 
 /* ---------- state ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('pz.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pz.'+k,JSON.stringify(v))}catch(e){}}};
-const S={dur:store.get('dur',2),sort:store.get('sort','near'),filt:Object.assign({g:true,b:true,w:true,h:false,e:false},store.get('filt',{})),stats:null,tarAt:null,ev:null,evAt:null,car:store.get('car',null),ref:null,at:null,rec:null,live:{},liveAt:null,liveErr:false,view:{t:'list'},hist:store.get('hist',{})};
+const S={dur:store.get('dur',2),sort:store.get('sort','near'),filt:Object.assign({g:true,b:true,w:true,h:false,e:false},store.get('filt',{})),stats:null,tarAt:null,ev:null,evAt:null,events:null,remOpen:false,car:store.get('car',null),ref:null,at:null,rec:null,live:{},liveAt:null,liveErr:false,view:{t:'list'},hist:store.get('hist',{})};
 if(!DUR_OPTS.includes(S.dur))S.dur=2;
 
 /* ---------- helpers ---------- */
@@ -298,8 +320,9 @@ const when=()=>S.at&&S.at>Date.now()+6e4?new Date(S.at):new Date();
 const later=()=>!!(S.at&&S.at-Date.now()>30*6e4);
 function fmtWhen(d){const a=new Date();a.setHours(0,0,0,0);const b=new Date(d);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);
   return(n===0?'heute':n===1?'morgen':d.toLocaleDateString('de-CH',{weekday:'short'}).replace('.',''))+' '+hhmm(d)}
-function altAt(g,t){const a=g.alt;if(!a)return -1;const day=t.getDay(),h=t.getHours()+t.getMinutes()/60;
+function altAt(g,t){const a=g.alt;if(!a)return -1;const day=isHol(t)?0:t.getDay(),h=t.getHours()+t.getMinutes()/60;
   for(let i=0;i<a.length;i++){const x=a[i];if(x.d&&!x.d.includes(day))continue;if(x.f<x.t?(h>=x.f&&h<x.t):(h>=x.f||h<x.t))return i}return -1}
+const gE=g=>g.e?g.e[0]+','+g.e[1]:g.lat+','+g.lng;
 function isOpen(g,t){if(!g.hrs)return true;const h=t.getHours()+t.getMinutes()/60,[f,to]=g.hrs;return f<to?(h>=f&&h<to):(h>=f||h<to)}
 /* Parkhauspreis ab Ankunftszeit: Aufenthalt in Tarifabschnitte teilen (Normal, Nacht, Sonntag) */
 function gPrice(g,h,t0){if(!g.tar)return null;const mins={},start=t0.getTime(),tot=Math.round(h*60);
@@ -319,17 +342,25 @@ function cost(t,h){
     else v=t.cap??last[1]}
   if(t.cap!=null)v=Math.min(v,t.cap);return v}
 function level(g){const L=S.live[g.id];if(!L||L.free==null)return{k:'none',c:'var(--none)',txt:L&&L.state==='closed'?'zu':'?'};
+  if(L.ts&&Date.now()-L.ts>30*6e4)return{k:'none',c:'var(--none)',txt:String(L.free),stale:L.ts,r:null};
   const cap=g.kurz||g.total,r=cap&&L.free<=cap?L.free/cap:null;
   const k=L.free<=0?'full':(L.free<=10||(r!=null&&r<.1))?'low':'ok';
   return{k,c:`var(--${k})`,txt:String(L.free),r}}
-/* Blaue Zone: bis wann darf man mit Parkscheibe stehen */
-function blueUntil(t){const d=new Date(t);const mk=(add,h,mi)=>{const x=new Date(d);x.setDate(x.getDate()+add);x.setHours(h,mi,0,0);return x};
-  const day=d.getDay();if(day===0)return mk(1,9,0);
+/* Gesetzliche Feiertage im Kanton Zürich (Ruhetage) */
+const HOLC={};
+function holidays(y){if(HOLC[y])return HOLC[y];const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  const E=new Date(y,mo-1,da),off=n=>{const x=new Date(E);x.setDate(x.getDate()+n);return x},k2=x=>x.getMonth()*100+x.getDate();
+  const set=new Set([k2(new Date(y,0,1)),k2(off(-2)),k2(off(1)),k2(new Date(y,4,1)),k2(off(39)),k2(off(50)),k2(new Date(y,7,1)),k2(new Date(y,11,25)),k2(new Date(y,11,26))]);return HOLC[y]=set}
+const isHol=d=>holidays(d.getFullYear()).has(d.getMonth()*100+d.getDate());
+const sundayLike=d=>d.getDay()===0||isHol(d);
+function nextWork9(d){const x=new Date(d);x.setHours(9,0,0,0);do{x.setDate(x.getDate()+1)}while(sundayLike(x));return x}
+/* Blaue Zone: bis wann darf man mit Parkscheibe stehen (Mo–Sa 8–18 Uhr, nicht an Feiertagen) */
+function blueUntil(t){const d=new Date(t);if(sundayLike(d))return nextWork9(d);
   let m=d.getHours()*60+d.getMinutes();m=Math.ceil((m+.01)/30)*30; // Scheibe auf nächste halbe Stunde
-  if(m<480)return mk(0,9,0);if(m>=1080)return mk(day===6?2:1,9,0);
-  if(m>=690&&m<810)return mk(0,14,30);return mk(0,0,m+60)}
+  if(m<480){const x=new Date(d);x.setHours(9,0,0,0);return x}if(m>=1080)return nextWork9(d);
+  const x=new Date(d);if(m>=690&&m<810){x.setHours(14,30,0,0);return x}x.setHours(0,m+60,0,0);return x}
 /* Gebührenzeit je Parkuhr-Tarif (ohne Tarif: Mo–Sa 9–20 Uhr) */
-function inWin(T,d){const day=d.getDay(),h=d.getHours()+d.getMinutes()/60;
+function inWin(T,d){const day=isHol(d)?0:d.getDay(),h=d.getHours()+d.getMinutes()/60;
   if(T&&T.k==='W'){if(day>=1&&day<=3)return h>=9&&h<20;if(day===4)return h>=9;if(day===5||day===6)return true;return h<9}
   if(T&&T.d)return T.d.includes(day)&&h>=T.f&&h<T.t;
   return day!==0&&h>=9&&h<20}
@@ -343,6 +374,10 @@ function streetPrice(cls,maxMin,h,now=new Date(),tid=0){
   if(cls===2||cls===4)return{v:0,txt:'gratis',sub:maxMin?'max. '+fmtMin(maxMin):'ohne Zeitlimit laut Daten'};
   const T=tid?TAR[tid]:null;
   if(T&&T.k==='X')return{v:null,x:1,txt:'an der Parkuhr',sub:T.l};
+  if(T&&(T.k==='Z'||T.k==='ZA')){const sun=sundayLike(now),b=billable(now,h,{d:[0,1,2,3,4,5,6],f:9,t:20});if(b===0)return{v:0,txt:'gratis',sub:'gebührenfreie Zeit'};
+    if(sun){const v=cost({steps:[[.5,.5],[1,2],[1.5,3.5],[2,5],[3,7.5],[4,9],[5,10.5],[6,12],[7,13.5],[8,15]],incr:[1,1.5]},b);return{v,txt:'ca. CHF '+v.toFixed(2),sub:'Zoo-Tarif Sonn- und Feiertage'}}
+    if(T.k==='ZA'&&now.getDay()>=1&&now.getDay()<=5)return{v:0,txt:'gratis',sub:'Mo–Fr gebührenfrei'};
+    const v=Math.ceil(b-1e-9)*0.5;return{v,txt:'ca. CHF '+v.toFixed(2),sub:'Werktags 50 Rp. pro Stunde'}}
   const hoch=T?(T.k==='H'||T.k==='W'):cls===5;
   const b=billable(now,h,T);if(b===0)return{v:0,txt:'gratis',sub:'gebührenfreie Zeit'};
   const v=hoch?cost({steps:HOCH,incr:[1,2]},b):Math.ceil(b-1e-9)*0.5;
@@ -441,6 +476,14 @@ async function loadStats(){try{const r=await fetch(RAW_DATA+'stats.json',{cache:
 async function loadTariffs(){try{const r=await fetch(RAW_DATA+'tariffs.json',{cache:'no-cache'});if(!r.ok)return;const d=await r.json();S.tarAt=d.at||null;
     for(const g of GARAGES){const t=d.g&&d.g[g.id];if(!t||!t.changed)continue;g.changed=t.since||d.at;if(t.raw)g.raw=t.raw;if(t.tar)g.tar=t.tar;delete g.alt}
     if(S.view.t==='list')renderDyn();else render(true)}catch(e){}}
+async function loadEvents(){try{const r=await fetch(RAW_DATA+'events.json',{cache:'no-cache'});if(!r.ok)return;S.events=(await r.json()).hs||[];if(S.view.t==='list')renderDyn();else if(S.view.t==='g')render(true)}catch(e){}}
+const HS=[47.41157,8.55193];
+function eventAt(lat,lng,t){if(!S.events||dist(lat,lng,HS[0],HS[1])>1600)return null;const tt=t.getTime();
+  for(const e of S.events){const st=new Date(e.s).getTime();if(tt>=st-150*6e4&&tt<=st+240*6e4)return e}return null}
+function evtHTML(g,t){const e=eventAt(g.lat,g.lng,t);return e?`<div class="evt"><b>Anlass im Hallenstadion:</b> ${esc(e.t)}, ${new Date(e.s).toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'numeric'})} ${hhmm(new Date(e.s))} Uhr. Parkhäuser in Oerlikon sind dann oft voll, plane Reserve ein.</div>`:''}
+function anomHTML(g){if(later())return '';const L=S.live[g.id],f=fc(g,new Date());if(!L||L.free==null||!f)return '';const d=f.free-L.free,cap=g.kurz||g.total||100;
+  if(d>Math.max(25,cap*.2))return `<div class="warnbox">Heute ist es deutlich voller als üblich: jetzt ${L.free} frei, sonst um diese Zeit etwa ${f.free}.</div>`;
+  if(-d>Math.max(25,cap*.2))return `<p class="fc">Heute ist es leerer als üblich: jetzt ${L.free} frei, sonst etwa ${f.free}.</p>`;return ''}
 const slotOf=t=>((t.getDay()+6)%7)*48+t.getHours()*2+(t.getMinutes()>=30?1:0);
 const DAYS=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 function fc(g,t){const G=S.stats&&S.stats.g&&S.stats.g[g.id];if(!G)return null;const sl=slotOf(t);let w=0,sum=0,pf=0,n=0;
@@ -455,7 +498,7 @@ function chartHTML(g,t){const G=S.stats&&S.stats.g&&S.stats.g[g.id],cap=g.kurz||
     return `<p class="fc">Die App sammelt seit ${esc(since)} alle 15 Minuten die Belegung. Für ${DAYS[t.getDay()]}e gibt es nach etwa einer Woche erste Werte, verlässlich wird es nach drei bis vier Wochen.</p>`}
   const bars=vals.map((v,i)=>v==null?'':`<rect x="${i*7+.5}" y="${60-Math.max(2,v*58)}" width="6" height="${Math.max(2,v*58)}" rx="1.5" fill="${i===cur?'var(--blue)':v>.92?'rgba(255,127,127,.75)':v>.75?'rgba(226,190,115,.7)':'rgba(169,182,211,.45)'}"/>`).join('');
   const f=fc(g,t);return `<div class="chart"><svg viewBox="0 0 336 62" role="img" aria-label="Typische Auslastung am ${DAYS[t.getDay()]}">${bars}<line x1="0" y1="60.5" x2="336" y2="60.5" stroke="rgba(255,255,255,.15)"/></svg><div class="ax"><span>0 Uhr</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
-  ${f?`<p class="fc">Um ${hhmm(t)} sind am ${DAYS[t.getDay()]} typischerweise <b>etwa ${f.free} Plätze frei</b>${f.pf>.3?`, in ${Math.round(f.pf*100)} von 100 Fällen ist es fast voll`:''}. Grundlage: ${f.n} Messungen.</p>`:''}`}
+  ${f?`<p class="fc">Um ${hhmm(t)} sind am ${DAYS[t.getDay()]} typischerweise <b>etwa ${f.free} Plätze frei</b>${f.pf>.3?`, in ${Math.round(f.pf*100)} von 100 Fällen ist es fast voll`:''}. Grundlage: ${f.n} Messungen${S.stats&&S.stats.e&&S.stats.e[g.id]&&S.stats.e[g.id][1]>=20?`, bisher meist auf ±${Math.max(1,Math.round(S.stats.e[g.id][0]))} Plätze genau`:''}.</p>`:''}`}
 /* ---------- live data ---------- */
 async function loadLive(){let ok=false;
   try{const r=await fetch(PLS,{cache:'no-store'});if(!r.ok)throw 0;const doc=new DOMParser().parseFromString(await r.text(),'text/xml');let newest=0;
@@ -478,7 +521,7 @@ function trend(g){const h=S.hist[g.id],L=S.live[g.id];if(!h||!L||L.free==null)re
 function renderHead(){const withData=GARAGES.filter(g=>S.live[g.id]&&S.live[g.id].free!=null),free=withData.filter(g=>S.live[g.id].free>0);
   const lv=$('#live');lv.classList.toggle('err',S.liveErr);lv.querySelector('span').textContent=S.liveErr?'offline':S.liveAt?'live · '+hhmm(S.liveAt):'–';
   if(S.view.t!=='list')return;
-  const rp=refPoint();$('#h1').textContent=rp.center?'Parking Zürich':rp.gps?'In deiner Nähe':rp.label;
+  const rp=refPoint();$('#h1').textContent=rp.center?'Parking by Dean':rp.gps?'In deiner Nähe':rp.label;
   if(later()&&!S.liveErr&&withData.length){$('#sub').textContent=`Preise für ${fmtWhen(when())} · freie Plätze Stand jetzt`;return}
   $('#sub').textContent=S.liveErr?'Live-Daten nicht erreichbar. Standorte und Tarife stimmen trotzdem.':withData.length?`${free.length} von ${withData.length} Parkhäusern haben Platz · ${withData.reduce((a,g)=>a+S.live[g.id].free,0).toLocaleString('de-CH')} freie Plätze`:'Lade Live-Daten …'}
 function segHTML(){return `<div class="seg" role="group" aria-label="Parkdauer">${DUR_OPTS.map(d=>`<button data-dur="${d}" aria-pressed="${d===S.dur}">${d<1?'30 Min.':d+' Std.'}</button>`).join('')}</div>`}
@@ -500,29 +543,31 @@ function readWhen(){const w=$('#wtime'),d=$('#wday');if(!w||!d||!w.value)return;
   S.at=t.getTime()>Date.now()+6e4?t.getTime():null;syncWhen();renderDyn()}
 function pickRec(rows){let best=null;const ok=[];
   for(const r of rows){const F=later()&&!r.lv.fc;if(!r.p||r.p.closed||(!F&&r.lv.k==='full')||r.d>2000)continue;r.w=Math.max(1,Math.round(r.d*1.25/80));
-    r.sc=r.p.v+r.d*1.25/80+(F?0:(r.lv.k==='low'?3:0)+(r.lv.k==='none'?4:0));r.F=F;ok.push(r);if(!best||r.sc<best.sc)best=r}
+    r.sc=r.p.v+r.d*1.25/80+(F?0:(r.lv.k==='low'?3:0)+(r.lv.k==='none'?4:0))+(r.lv.stale?4:0)+(eventAt(r.g.lat,r.g.lng,when())?3:0);r.F=F;ok.push(r);if(!best||r.sc<best.sc)best=r}
   if(!best)return null;const nearest=ok.slice().sort((a,b)=>a.d-b.d)[0],F=best.F;let why;
   if(nearest===best)why=F?'Am nächsten beim Ziel.':best.lv.k==='none'?'Am nächsten. Ob es Platz hat, ist gerade nicht bekannt.':best.lv.k==='low'?'Am nächsten, aber es wird knapp.':'Am nächsten und es hat Platz.';
   else{const diff=nearest.p.v-best.p.v,extra=best.w-nearest.w,far=extra>0?`, dafür ${extra} Min. weiter zu Fuss`:'';
-    why=!F&&nearest.lv.k==='low'?`${nearest.g.name} liegt näher, hat aber nur noch ${nearest.lv.txt} ${nearest.lv.txt==='1'?'Platz':'Plätze'} frei.`
+    why=!F&&nearest.lv.stale?`${nearest.g.name} liegt näher, die letzte Meldung ist aber von ${hhmm(new Date(nearest.lv.stale))}.`:!F&&nearest.lv.k==='low'?`${nearest.g.name} liegt näher, hat aber nur noch ${nearest.lv.txt} ${nearest.lv.txt==='1'?'Platz':'Plätze'} frei.`
       :!F&&nearest.lv.k==='none'?`${nearest.g.name} liegt näher, meldet aber keine Belegung.`
       :diff>=0.5?`CHF ${diff.toFixed(2)} günstiger als ${nearest.g.name}${far}.`:'Bestes Verhältnis von Fussweg und Preis.'}
   return Object.assign(best,{why})}
 function recHTML(r){if(!r)return `<div class="card" style="color:var(--ice);font-size:14px">Im Umkreis von 2 km hat zu dieser Zeit kein Parkhaus Platz.</div>`;
-  const g=r.g;return `<div class="rec"><button class="recmain" data-g="${g.id}"><span class="rn">${esc(g.name)}</span><span class="rs num">${r.w} Min. zu Fuss · ${fmtP(r.p)} für ${fmtDur(S.dur)} · ${r.lv.k==='none'?'Belegung unbekannt':r.lv.fc?'ca. '+esc(r.lv.txt)+' frei erwartet':(later()?'jetzt ':'')+esc(r.lv.txt)+' frei'}</span><span class="rw">${esc(r.why)}${later()&&!r.lv.fc?' Wie voll es dann ist, lässt sich noch nicht sagen.':r.lv.fc?' Erwartung aus der bisherigen Belegung zu dieser Zeit.':''}</span></button>
-  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=driving" target="_blank" rel="noopener">Route starten</a><button data-g="${g.id}">Details</button></div></div>`}
+  const g=r.g;return `<div class="rec"><button class="recmain" data-g="${g.id}"><span class="rn">${esc(g.name)}</span><span class="rs num">${r.w} Min. zu Fuss · ${fmtP(r.p)} für ${fmtDur(S.dur)} · ${later()&&!r.lv.fc?'Belegung dann noch unbekannt':r.lv.stale?'Stand '+hhmm(new Date(r.lv.stale)):r.lv.k==='none'?'Belegung unbekannt':r.lv.fc?'ca. '+esc(r.lv.txt)+' frei erwartet':(later()?'jetzt ':'')+esc(r.lv.txt)+' frei'}</span><span class="rw">${esc(r.why)}${later()&&!r.lv.fc?' Wie voll es dann ist, lässt sich noch nicht sagen.':r.lv.fc?' Erwartung aus der bisherigen Belegung zu dieser Zeit.':''}</span></button>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${gE(g)}&travelmode=driving" target="_blank" rel="noopener">Route starten</a><button data-g="${g.id}">Details</button></div></div>`}
 function dynHTML(){const rp=refPoint(),t=when();
   const rows=GARAGES.map(g=>({g,d:dist(rp.lat,rp.lng,g.lat,g.lng),lv:levelAt(g,t),p:gPrice(g,S.dur,t)}));
   const rec=pickRec(rows);S.rec=rec?rec.g.id:null;
   if(S.sort==='near')rows.sort((a,b)=>a.d-b.d);
   else if(S.sort==='free')rows.sort((a,b)=>(S.live[b.g.id]?.free??-1)-(S.live[a.g.id]?.free??-1));
   else rows.sort((a,b)=>(a.lv.k==='full')-(b.lv.k==='full')||(a.p?a.p.v:1e9)-(b.p?b.p.v:1e9)||a.d-b.d);
-  return `<div class="lbl">Empfehlung <span>${rp.center?'für diesen Kartenausschnitt':rp.gps?'für deinen Standort':'für '+esc(rp.label)}</span></div>${recHTML(rec)}
+  const ev=eventAt(rp.lat,rp.lng,t);
+  return `${ev?`<div class="evt" style="margin-top:14px"><b>Anlass im Hallenstadion:</b> ${esc(ev.t)} um ${hhmm(new Date(ev.s))} Uhr. Parkhäuser in Oerlikon sind dann oft voll.</div>`:''}<div class="lbl">Empfehlung <span>${rp.center?'für diesen Kartenausschnitt':rp.gps?'für deinen Standort':'für '+esc(rp.label)}</span></div>${recHTML(rec)}
   <div class="lbl">Auf der Strasse <span>im Umkreis von 250 m</span></div>${streetCard(rp)}
   <div class="lbl">Parkhäuser <span class="sort" role="group" aria-label="Sortierung">${[['near','Nähe'],['free','Frei'],['price','Preis']].map(([k,x])=>`<button data-sort="${k}" aria-pressed="${S.sort===k}">${x}</button>`).join('')}</span></div>
-  ${rows.map(({g,d,lv,p})=>{const L=S.live[g.id];return `<button class="g" data-g="${g.id}" style="--c:${lv.c}"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${p&&p.closed?'zu dieser Zeit geschlossen':p==null?'Tarif unbekannt':fmtP(p)+' für '+fmtDur(S.dur)}</div>${lv.r!=null?`<div class="bar"><i style="width:${Math.max(3,Math.round(lv.r*100))}%"></i></div>`:''}</div><div class="f"><b class="num">${lv.k==='none'?'–':(lv.fc?'~':'')+esc(lv.txt)}</b><small class="${lv.fc?'e':''}">${lv.k==='none'?(L&&L.state==='closed'?'geschlossen':'keine Daten'):lv.fc?'erwartet':lv.k==='full'?'besetzt':lv.now?'frei jetzt':'frei'}</small></div></button>`}).join('')}
+  ${rows.map(({g,d,lv,p})=>{const L=S.live[g.id];return `<button class="g" data-g="${g.id}" style="--c:${lv.c}"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${p&&p.closed?'zu dieser Zeit geschlossen':p==null?'Tarif unbekannt':fmtP(p)+' für '+fmtDur(S.dur)}</div>${lv.r!=null?`<div class="bar"><i style="width:${Math.max(3,Math.round(lv.r*100))}%"></i></div>`:''}</div><div class="f"><b class="num">${lv.k==='none'&&!lv.stale?'–':(lv.fc?'~':'')+esc(lv.txt)}</b><small class="${lv.fc?'e':''}">${lv.stale?'Stand '+hhmm(new Date(lv.stale)):lv.k==='none'?(L&&L.state==='closed'?'geschlossen':'keine Daten'):lv.fc?'erwartet':lv.k==='full'?'besetzt':lv.now?'frei jetzt':'frei'}</small></div></button>`}).join('')}
   ${extraHTML(rp)}${evListHTML(rp)}
-  <p class="note">Freie Plätze: Parkleitsystem der Stadt Zürich, laufend aktualisiert. Für Strassenparkplätze gibt es keine Live-Belegung, die Karte zeigt Lage, Zone und Zeitlimit. Preise sind Richtwerte: Nacht- und Sonntagstarife sind eingerechnet, Feiertage nicht. Strassentarife stammen aus den Parkuhr-Daten der Stadt. Massgebend sind Parkuhr, Signalisation und Aushang im Parkhaus. Parkhaustarife ${S.tarAt?'zuletzt geprüft am '+new Date(S.tarAt).toLocaleDateString('de-CH'):'Stand 2. Dezember 2026'}.</p>`}
+  <p class="note">Freie Plätze: Parkleitsystem der Stadt Zürich, laufend aktualisiert. Für Strassenparkplätze gibt es keine Live-Belegung, die Karte zeigt Lage, Zone und Zeitlimit. Preise sind Richtwerte: Nacht-, Sonntags- und Feiertagstarife (Kanton Zürich) sind eingerechnet. Strassentarife stammen aus den Parkuhr-Daten der Stadt. Massgebend sind Parkuhr, Signalisation und Aushang im Parkhaus. Parkhaustarife ${S.tarAt?'zuletzt geprüft am '+new Date(S.tarAt).toLocaleDateString('de-CH'):'Stand 2. Dezember 2026'}.</p>
+  <div class="legal"><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><button data-intro>Kurze Einführung</button></div>`}
 function extraHTML(rp){const xs=EXTRA.map(g=>({g,d:dist(rp.lat,rp.lng,g.lat,g.lng)})).filter(x=>x.d<1500).sort((a,b)=>a.d-b.d).slice(0,6);if(!xs.length||!S.filt.g)return '';
   return `<div class="lbl">Weitere Parkhäuser <span>ohne Live-Daten</span></div>${xs.map(({g,d})=>`<button class="g" data-x="${g.id}" style="--c:var(--dim)"><div class="m"><div class="n">${esc(g.name)}</div><div class="s">${fmtDist(d)} · ${g.total} Plätze · Tarif im Aushang</div></div><div class="f"><b class="num">–</b><small>keine Daten</small></div></button>`).join('')}`}
 function evListHTML(rp){if(!S.filt.e||!window.EVS)return '';const xs=window.EVS.map((st,i)=>({st,i,d:dist(rp.lat,rp.lng,st.lat,st.lng),c:evCount(st)})).filter(x=>x.d<1200).sort((a,b)=>(S.ev?(b.c.a>0)-(a.c.a>0):0)||a.d-b.d).slice(0,5);if(!xs.length)return '';
@@ -530,7 +575,10 @@ function evListHTML(rp){if(!S.filt.e||!window.EVS)return '';const xs=window.EVS.
 function carHTML(){const c=S.car;if(!c)return '';const left=c.end?Math.round((c.end-Date.now())/6e4):null;
   const fl=m=>m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' Std.':m+' Min.';
   return `<div class="card car" id="carcard"><div class="ct"><div><span class="kick" style="color:var(--gold)">Dein Auto</span><b>${esc(c.label)}</b><small>seit ${hhmm(new Date(c.start))}${c.end?` · ${esc(c.ek)} bis ${hhmm(new Date(c.end))}`:''}</small></div>${left!=null?`<div class="cl ${left<0?'over':left<=10?'warn':''}"><b class="num">${left<0?'abgelaufen':fl(left)}</b><small>${left<0?'seit '+fl(-left):'übrig'}</small></div>`:''}</div>
-  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=walking" target="_blank" rel="noopener">Hinlaufen</a>${c.end&&left>0?'<button data-ics>Erinnerung</button>':''}<button data-carclear>Weggefahren</button></div></div>`}
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=walking" target="_blank" rel="noopener">Hinlaufen</a>${c.end&&left>0?`<button data-rem aria-expanded="${S.remOpen}">Erinnerung</button>`:''}<button data-carclear>Weggefahren</button></div>${c.end&&left>0&&S.remOpen?remHTML(c):''}</div>`}
+function remHTML(c){const st=new Date(c.end-15*6e4),en=new Date(c.end),iso=d=>d.toISOString().replace(/\.\d+Z$/,'Z'),gz=d=>iso(d).replace(/[-:]/g,'');
+  const subj=encodeURIComponent('Parkzeit läuft ab: '+c.label),body=encodeURIComponent(c.ek+' bis '+hhmm(en)+' Uhr. Gemerkt mit Parking by Dean.');
+  return `<div class="remmenu"><button data-ics>Apple Kalender</button><a href="https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&subject=${subj}&body=${body}&startdt=${encodeURIComponent(iso(st))}&enddt=${encodeURIComponent(iso(en))}" target="_blank" rel="noopener">Outlook</a><a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${subj}&details=${body}&dates=${gz(st)}/${gz(en)}" target="_blank" rel="noopener">Google</a></div>`}
 function renderDyn(){const d=$('#dyn');if(!d){return}const prev=S.rec;d.innerHTML=dynHTML();renderHead();if(S.rec!==prev)drawGarages()}
 function listHTML(){return `<div class="view">${carHTML()}${segHTML()}${whenHTML()}<div id="dyn">${dynHTML()}</div></div>`}
 function garageHTML(g){const L=S.live[g.id],lv=level(g),cap=g.kurz||g.total,C=2*Math.PI*48,r=lv.r??(lv.k==='none'?0:1),tr=trend(g),rp=refPoint(),t0=when(),pr=gPrice(g,S.dur,t0);
@@ -540,8 +588,9 @@ function garageHTML(g){const L=S.live[g.id],lv=level(g),cap=g.kurz||g.total,C=2*
   <div class="kick">${esc(g.kind)}${g.open?' · '+esc(g.open):''}</div><h2 class="dt">${esc(g.name)}</h2><div class="da">${esc(g.addr)} · ${fmtDist(dist(rp.lat,rp.lng,g.lat,g.lng))} ${rp.center?'von der Kartenmitte':rp.gps?'von dir':'vom Ziel'}</div>
   <div class="card hero"><div class="ring"><svg role="img" aria-label="${lv.k==='none'?'keine Live-Daten':lv.txt+' freie Plätze'}" width="112" height="112" viewBox="0 0 112 112" fill="none"><circle cx="56" cy="56" r="48" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle class="v" cx="56" cy="56" r="48" stroke="${lv.c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-Math.min(1,r))}" transform="rotate(-90 56 56)"/></svg><span><b class="num" style="color:${lv.c}">${lv.k==='none'?'–':esc(lv.txt)}</b><small>${lv.k==='none'?'keine Daten':'frei'}</small></span></div>
   <div class="facts"><div><span>Plätze</span><span class="num">${g.total??'–'}${g.kurz?` (${g.kurz} Kurzzeit)`:''}</span></div><div><span>Tendenz</span><span>${tr?esc(tr.t)+(tr.d?` (${tr.d>0?'+':''}${tr.d} in ${tr.min} Min.)`:''):'nach 15 Min.'}</span></div><div><span>Gemeldet</span><span class="num">${L&&L.ts?hhmm(new Date(L.ts))+' Uhr':'–'}</span></div><div><span>${fmtDur(S.dur)}</span><span class="num">${pr&&pr.closed?'geschlossen':fmtP(pr).replace('Tarif unbekannt','–')}</span></div><div><span>Einfahrt</span><span class="num">${g.h?g.h.toFixed(2)+' m':'–'}</span></div></div></div>
-  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}&travelmode=driving" target="_blank" rel="noopener">Route</a><a href="https://maps.apple.com/?daddr=${g.lat},${g.lng}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a><a href="${esc(L&&/^https:\/\/www\.pls-zh\.ch\//.test(L.link||'')?L.link:'https://www.pls-zh.ch/')}" target="_blank" rel="noopener">Details</a></div>
+  <div class="acts"><a class="pri" href="https://www.google.com/maps/dir/?api=1&destination=${gE(g)}&travelmode=driving" target="_blank" rel="noopener">${g.e?'Zur Einfahrt':'Route'}</a><a href="https://maps.apple.com/?daddr=${gE(g)}&dirflg=d" target="_blank" rel="noopener">Apple Karten</a><a href="${esc(L&&/^https:\/\/www\.pls-zh\.ch\//.test(L.link||'')?L.link:'https://www.pls-zh.ch/')}" target="_blank" rel="noopener">Details</a></div>
   ${parkBtn()}
+  ${lv.stale?`<div class="warnbox">Die letzte Meldung des Parkhauses ist von ${hhmm(new Date(lv.stale))} Uhr. Die Zahl kann veraltet sein.</div>`:''}${evtHTML(g,t0)}${anomHTML(g)}
   <div class="lbl">So voll ist es ${S.at?'am '+DAYS[t0.getDay()]:'typischerweise'} <span>${S.at?'Ankunft '+hhmm(t0):'heute, '+DAYS[t0.getDay()]}</span></div>${chartHTML(g,t0)}
   ${g.changed?`<div class="warnbox">Der Tarif wurde am ${new Date(g.changed).toLocaleDateString('de-CH')} geändert. Die Preise unten stammen aus dem neuen Aushang, Nacht- und Sonntagstarife sind nicht mehr eingerechnet.</div>`:''}
   ${g.tar?`<div class="lbl">Was kostet es <span>Ankunft ${S.at?fmtWhen(t0):'jetzt'}</span></div><div class="prices">${[1,2,4,8].map(d=>{const v=gPrice(g,d,t0).v;return `<div class="${d===S.dur?'on':''}"><b class="num">${v.toFixed(v%1?2:0)}</b>${d} Std.</div>`}).join('')}</div>${pr&&pr.closed?'<p class="note">Zur gewählten Ankunftszeit ist das Parkhaus laut Betreiber geschlossen.</p>':pr&&pr.parts.length?`<p class="note">Für ${fmtDur(S.dur)} gerechnet mit ${pr.parts.map(x=>fmtDur(Math.round(x.h*4)/4)+' '+esc(x.n)).join(' und ')}${pr.parts.reduce((a,x)=>a+x.h,0)<S.dur-.01?', der Rest zum Normaltarif':''}.</p>`:''}`:''}
@@ -614,7 +663,9 @@ $('#body').addEventListener('click',e=>{const t=e.target.closest('button,[data-b
   if(t.dataset.ev!=null){openEv(+t.dataset.ev);return}
   if(t.hasAttribute('data-park')){parkHere();return}
   if(t.hasAttribute('data-ics')){if(S.car&&S.car.end)icsFile(S.car);return}
-  if(t.hasAttribute('data-carclear')){S.car=null;store.set('car',null);drawCar();render(true);return}
+  if(t.hasAttribute('data-rem')){S.remOpen=!S.remOpen;const el=$('#carcard');if(el){const x=document.createElement('div');x.innerHTML=carHTML();el.replaceWith(x.firstElementChild)}return}
+  if(t.hasAttribute('data-intro')){showIntro();return}
+  if(t.hasAttribute('data-carclear')){S.car=null;S.remOpen=false;store.set('car',null);drawCar();render(true);return}
   if(t.hasAttribute('data-back')){backToList();return}
   if(t.id==='streetcard'){const rp=refPoint();if(!S.filt.b&&!S.filt.w){S.filt.b=S.filt.w=true;syncChips();street&&street.redraw();drawQuart()}snapTo(0);map.flyTo([rp.lat,rp.lng],17,{duration:.6})}});
 function syncChips(){document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',!!S.filt[c.dataset.f]));store.set('filt',S.filt)}
@@ -644,6 +695,19 @@ $('#loc').addEventListener('click',()=>{if(S.ref&&S.ref.gps){S.ref=null;$('#loc'
     if(lat<47.28||lat>47.48||lng<8.36||lng>8.72){toast('Du bist ausserhalb der Stadt Zürich. Such ein Ziel in der Stadt.');return}
     q.value='';$('#searchbox').classList.remove('has');setRef({lat,lng,label:'Mein Standort',gps:true});toast('Sortiert nach Nähe zu dir.')},
     ()=>toast('Standort nicht verfügbar. Erlaube den Zugriff oder such ein Ziel.'),{enableHighAccuracy:true,timeout:9000,maximumAge:30000})});
+function showIntro(){if($('#intro'))return;const sl=[
+  ['<path d="M8 1.5 9.9 5.6l4.4.5-3.3 3 .9 4.4L8 11.3l-3.9 2.2.9-4.4-3.3-3 4.4-.5z"/>','Eine klare Empfehlung','Gib oben dein Ziel ein. Die App wählt das Parkhaus mit dem besten Verhältnis aus Fussweg, Preis und freien Plätzen, live aus dem Parkleitsystem.'],
+  ['<circle cx="8" cy="8" r="6.2"/><path d="M8 4.5V8l2.4 1.6"/>','Später ankommen?','Stell unter «Ankunft» Tag und Uhrzeit ein. Preise rechnen dann mit Nacht-, Sonntags- und Feiertagstarif, und die Prognose zeigt, wie voll es typischerweise ist.'],
+  ['<path d="M2.5 10.5V8l1.6-3.6A1.5 1.5 0 0 1 5.5 3.5h5a1.5 1.5 0 0 1 1.4.9L13.5 8v2.5M2.5 10.5h11M2.5 10.5V12.5h2v-2M13.5 10.5v2h-2v-2"/>','Auto merken','Tipp nach dem Parkieren auf «Hier parkiert». Die App zeigt die Restzeit und erinnert dich per Kalender, bevor Parkscheibe oder Parkuhr ablaufen.']];
+  const d=document.createElement('div');d.id='intro';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Einführung');
+  d.innerHTML=`<div class="box"><div class="slides">${sl.map(([ic,h,p])=>`<div class="sl"><div class="ic"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ic}</svg></div><h2>${h}</h2><p>${p}</p></div>`).join('')}</div>
+  <div class="dots">${sl.map((x,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><div class="bt"><button data-skip>Überspringen</button><button class="pri" data-next>Weiter</button></div></div>`;
+  document.body.append(d);const sc=d.querySelector('.slides'),dots=[...d.querySelectorAll('.dots i')],nx=d.querySelector('[data-next]');let idx=0;
+  const close=()=>{store.set('intro',1);d.remove()};
+  const upd=()=>{idx=Math.round(sc.scrollLeft/sc.clientWidth);dots.forEach((x,i)=>x.classList.toggle('on',i===idx));nx.textContent=idx===sl.length-1?'Los geht’s':'Weiter'};
+  sc.addEventListener('scroll',()=>requestAnimationFrame(upd));d.querySelector('[data-skip]').addEventListener('click',close);
+  nx.addEventListener('click',()=>{if(idx>=sl.length-1)close();else sc.scrollTo({left:(idx+1)*sc.clientWidth,behavior:'smooth'})});
+  d.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight')nx.click();if(e.key==='ArrowLeft')sc.scrollTo({left:Math.max(0,idx-1)*sc.clientWidth,behavior:'smooth'})});nx.focus()}
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2800)}
 
 /* ---------- sheet ---------- */
@@ -668,14 +732,15 @@ addEventListener('resize',()=>{if(wide()){sheet.style.removeProperty('--y');shee
 syncChips();drawGarages();drawExtra();drawQuart();drawCar();render();
 if(window.STREET_RAW)initStreet();else loadScript('street.js').then(initStreet).catch(()=>toast('Strassenparkplätze konnten nicht geladen werden.'));
 if(S.filt.e)enableEv();
-loadStats();loadTariffs();setInterval(()=>{if(!document.hidden)loadStats()},15*6e4);
+if(!store.get('intro',0)&&!new URLSearchParams(location.search).get('ziel'))setTimeout(showIntro,700);
+loadStats();loadTariffs();loadEvents();setInterval(()=>{if(!document.hidden)loadStats()},15*6e4);
 setInterval(()=>{const el=$('#carcard');if(el&&S.car){const t=document.createElement('div');t.innerHTML=carHTML();el.replaceWith(t.firstElementChild)}},30000);
 {const u=new URLSearchParams(location.search),z=(u.get('ziel')||'').split(',').map(Number);
   if(z.length===2&&z[0]>47.28&&z[0]<47.48&&z[1]>8.36&&z[1]<8.72)setTimeout(()=>setRef({lat:z[0],lng:z[1],label:(u.get('name')||'Ziel').slice(0,60)}),50)}
 if(wide())sheet.style.setProperty('--off','0px');else{calcSnaps();setY(snaps[1],false)}
 loadLive();setInterval(()=>{if(!document.hidden)loadLive()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!S.liveAt||Date.now()-S.liveAt>90000))loadLive()});
-window.__pz={S,cost,gPrice,blueUntil,streetPrice,billable,near,map,get LAT(){return LAT},get LNG(){return LNG},get TID(){return TID},get N(){return N},GARAGES,EXTRA,renderDyn,fc,levelAt,slotOf,inWin};
+window.__pz={isHol,holidays,showIntro,eventAt,S,cost,gPrice,blueUntil,streetPrice,billable,near,map,get LAT(){return LAT},get LNG(){return LNG},get TID(){return TID},get N(){return N},GARAGES,EXTRA,renderDyn,fc,levelAt,slotOf,inWin};
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
 })();
 </script>

@@ -17,7 +17,10 @@ for link,desc,pub in re.findall(r'<link>(.*?)</link>\s*<description>(.*?)</descr
     except Exception:age=0
     if age>3600:continue          # veraltete Meldung nicht zählen
     free=int(d.group(2));g=S['g'].setdefault(m.group(1),{})
-    v=g.get(str(slot),[free,0,0]);k=min(v[1]+1,12)            # gleitender Mittelwert über ca. 12 Wochen
+    v=g.get(str(slot),[free,0,0]);k=min(v[1]+1,12)
+    if v[1]>=4:                                   # Treffsicherheit: Prognose vor dem Update mit dem echten Wert vergleichen
+        e=S.setdefault('e',{}).get(m.group(1),[0,0]);ke=min(e[1]+1,200)
+        S['e'][m.group(1)]=[round(e[0]+(abs(free-v[0])-e[0])/ke,1),e[1]+1]            # gleitender Mittelwert über ca. 12 Wochen
     v=[round(v[0]+(free-v[0])/k,1),v[1]+1,round(v[2]+((1 if free<=5 else 0)-v[2])/k,3)]
     g[str(slot)]=v;n+=1
 S['runs']+=1;S['since']=S['since'] or now.isoformat(timespec='minutes');S['at']=now.isoformat(timespec='minutes')
