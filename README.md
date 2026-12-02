@@ -6,12 +6,20 @@ Live unter https://parkbydean.ch
 
 ## Daten
 - Freie Plätze: Parkleitsystem Stadt Zürich (CC0), live im Browser abgefragt
-- Strassenparkplätze und Tarifzonen: Open Data Stadt Zürich (CC0)
+- Strassenparkplätze, Parkuhren, Parkhäuser, Quartiere: Open Data Stadt Zürich (CC0)
+- Ladestationen: Bundesamt für Energie, ich-tanke-strom.ch
 - Parkhaustarife: Seiten des Parkleitsystems, Stand 2. Dezember 2026
 - Karte: OpenFreeMap / OpenStreetMap, Ersatz swisstopo
 
 ## Dateien
 - `index.html` App
-- `data.js` Parkhäuser, Tarife, Strassenparkplätze (aus den Rohdaten erzeugt)
+- `core.js` Parkhäuser mit Tarifen, weitere Parkhäuser, Parkuhr-Tarife, Quartiere
+- `street.js` Strassenparkplätze mit Zone, Zeitlimit und Tarif der nächsten Parkuhr (wird nachgeladen)
+- `ev.js` Ladestationen (Status live vom BFE)
 - `sw.js` Offline-Start
 - `manifest.webmanifest`, `icon-*.png` Home-Bildschirm
+- `scripts/` Datensammlung für die Prognose und nächtlicher Tarifabgleich, laufen über `.github/workflows/data.yml` und schreiben in den Zweig `data`
+
+## Direkt-Link mit Ziel
+`https://parkbydean.ch/?ziel=47.3712,8.5423&name=Paradeplatz` öffnet die App mit diesem Ziel.
+Optional `&an=2026-12-05T19:30` für eine Ankunftszeit.
