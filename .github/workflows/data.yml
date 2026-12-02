@@ -1,0 +1,36 @@
+name: Daten aktualisieren
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # freie Plätze für die Prognose
+    - cron: '23 1 * * *'     # Tarife abgleichen (UTC)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Datenzweig holen
+        run: |
+          git fetch --depth=1 origin data:data 2>/dev/null && git worktree add out data || (mkdir -p out && cd out && git init -q -b data)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Freie Plätze speichern
+        run: python scripts/collect.py out
+      - name: Tarife abgleichen
+        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tariffs.json') == ''
+        run: python scripts/tariffs.py out
+      - name: Speichern
+        run: |
+          cd out
+          git config user.name "parkbydean-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q --amend -m "Daten $(date -u +%FT%TZ)" 2>/dev/null || git commit -q -m "Daten $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:data

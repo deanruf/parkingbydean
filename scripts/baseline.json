@@ -1,0 +1,146 @@
+{
+"accu": {
+"url": "https://www.pls-zh.ch/parkhaus/accu.jsp?pid=accu",
+"hash": "71517fb5a3ec85b2"
+},
+"albisriederplatz": {
+"url": "https://www.pls-zh.ch/parkhaus/albisriederplatz.jsp?pid=albisriederplatz",
+"hash": "8aa0c727b546a59c"
+},
+"bleicherweg": {
+"url": "https://www.pls-zh.ch/parkhaus/bleicherweg.jsp?pid=bleicherweg",
+"hash": "4be69494a950c6dc"
+},
+"center_11": {
+"url": "https://www.pls-zh.ch/parkhaus/center_11.jsp?pid=center_11",
+"hash": "782a6be556c38be0"
+},
+"cp": {
+"url": "https://www.pls-zh.ch/parkhaus/cp.jsp?pid=cp",
+"hash": "4ef204de38670678"
+},
+"cityport": {
+"url": "https://www.pls-zh.ch/parkhaus/cityport.jsp?pid=cityport",
+"hash": "381c782991674c9f"
+},
+"crowne_plaza": {
+"url": "https://www.pls-zh.ch/parkhaus/crowne_plaza.jsp?pid=crowne_plaza",
+"hash": "8547dd53196b632d"
+},
+"dorflinde": {
+"url": "https://www.pls-zh.ch/parkhaus/dorflinde.jsp?pid=dorflinde",
+"hash": "91444181708c98fa"
+},
+"feldegg": {
+"url": "https://www.pls-zh.ch/parkhaus/feldegg.jsp?pid=feldegg",
+"hash": "97a62a0e9a9af3f0"
+},
+"globus": {
+"url": "https://www.pls-zh.ch/parkhaus/globus.jsp?pid=globus",
+"hash": "814fa7de76850a61"
+},
+"hardau": {
+"url": "https://www.pls-zh.ch/parkhaus/hardau.jsp?pid=hardau",
+"hash": "09f878dfc6b76cb2"
+},
+"hb": {
+"url": "https://www.pls-zh.ch/parkhaus/hb.jsp?pid=hb",
+"hash": "0f637389d336f138"
+},
+"helvetia": {
+"url": "https://www.pls-zh.ch/parkhaus/helvetia.jsp?pid=helvetia",
+"hash": "fb8f571b89620288"
+},
+"promenade": {
+"url": "https://www.pls-zh.ch/parkhaus/promenade.jsp?pid=promenade",
+"hash": "5aa54d2489d51af2"
+},
+"jelmoli": {
+"url": "https://www.pls-zh.ch/parkhaus/jelmoli.jsp?pid=jelmoli",
+"hash": "d3ff42992aca6268"
+},
+"jungholz": {
+"url": "https://www.pls-zh.ch/parkhaus/jungholz.jsp?pid=jungholz",
+"hash": "806fa674d1cc6da9"
+},
+"max_bill_platz": {
+"url": "https://www.pls-zh.ch/parkhaus/max_bill_platz.jsp?pid=max_bill_platz",
+"hash": "9252c53ab52d3882"
+},
+"messe": {
+"url": "https://www.pls-zh.ch/parkhaus/messe.jsp?pid=messe",
+"hash": "aa5f230aa2b51179"
+},
+"nordhaus": {
+"url": "https://www.pls-zh.ch/parkhaus/nordhaus.jsp?pid=nordhaus",
+"hash": "9bfacee2606b88d2"
+},
+"octavo": {
+"url": "https://www.pls-zh.ch/parkhaus/octavo.jsp?pid=octavo",
+"hash": "10c66d767cd438d9"
+},
+"opera": {
+"url": "https://www.pls-zh.ch/parkhaus/opera.jsp?pid=opera",
+"hash": "1d7442144e72379d"
+},
+"p_west": {
+"url": "https://www.pls-zh.ch/parkhaus/p_west.jsp?pid=p_west",
+"hash": "278fc3b0833b5fca"
+},
+"park_hyatt": {
+"url": "https://www.pls-zh.ch/parkhaus/park_hyatt.jsp?pid=park_hyatt",
+"hash": "92a35e3826982289"
+},
+"parkside": {
+"url": "https://www.pls-zh.ch/parkhaus/parkside.jsp?pid=parkside",
+"hash": "47a6433846a7b405"
+},
+"pfingstweid": {
+"url": "https://www.pls-zh.ch/parkhaus/pfingstweid.jsp?pid=pfingstweid",
+"hash": "45c85b9ace94e75b"
+},
+"stampfenbach": {
+"url": "https://www.pls-zh.ch/parkhaus/stampfenbach.jsp?pid=stampfenbach",
+"hash": "f93b97b97a72209a"
+},
+"talgarten": {
+"url": "https://www.pls-zh.ch/parkhaus/talgarten.jsp?pid=talgarten",
+"hash": "b27b519d5601e80e"
+},
+"unispital_nord": {
+"url": "https://www.pls-zh.ch/parkhaus/unispital_nord.jsp?pid=unispital_nord",
+"hash": "549a303c0b90d8eb"
+},
+"uni_irchel": {
+"url": "https://www.pls-zh.ch/parkhaus/uni_irchel.jsp?pid=uni_irchel",
+"hash": "e8c2a257dfef4b7c"
+},
+"urania": {
+"url": "https://www.pls-zh.ch/parkhaus/urania.jsp?pid=urania",
+"hash": "643e31132ef698c2"
+},
+"utoquai": {
+"url": "https://www.pls-zh.ch/parkhaus/utoquai.jsp?pid=utoquai",
+"hash": "f4068b4265e176db"
+},
+"zueri11": {
+"url": "https://www.pls-zh.ch/parkhaus/zueri11.jsp?pid=zueri11",
+"hash": "1f543472835fd9fc"
+},
+"zuerichhorn": {
+"url": "https://www.pls-zh.ch/parkhaus/zuerichhorn.jsp?pid=zuerichhorn",
+"hash": "aeacf302040da2a4"
+},
+"theater_11": {
+"url": "https://www.pls-zh.ch/parkhaus/theater_11.jsp?pid=theater_11",
+"hash": "0a73ce9edafe83b5"
+},
+"unispital_sued": {
+"url": "https://www.pls-zh.ch/parkhaus/unispital_sued.jsp?pid=unispital_sued",
+"hash": "e09ab8778388dc53"
+},
+"puls5": {
+"url": "https://www.pls-zh.ch/parkhaus/puls5.jsp?pid=puls5",
+"hash": "1f4571eea427be79"
+}
+}

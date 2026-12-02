@@ -1,0 +1,25 @@
+"""Speichert alle 15 Minuten die freien Plätze aus dem Parkleitsystem als Durchschnitt je Wochentag und halbe Stunde."""
+import json,re,os,sys,datetime
+from zoneinfo import ZoneInfo
+sys.path.insert(0,os.path.dirname(__file__));from plsparse import get
+OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
+os.makedirs(OUT,exist_ok=True);P=os.path.join(OUT,'stats.json')
+try:S=json.load(open(P))
+except Exception:S={'v':1,'since':None,'runs':0,'g':{}}
+x=get('https://www.pls-zh.ch/plsFeed/rss').decode('utf-8','replace')
+now=datetime.datetime.now(ZoneInfo('Europe/Zurich'))
+slot=now.weekday()*48+now.hour*2+(now.minute>=30)
+n=0
+for link,desc,pub in re.findall(r'<link>(.*?)</link>\s*<description>(.*?)</description>\s*<pubDate>(.*?)</pubDate>',x,re.S):
+    m=re.search(r'pid=([\w-]+)',link);d=re.match(r'\s*(\S+)\s*/\s*(\S+)',desc)
+    if not m or not d or d.group(1)!='open' or not d.group(2).isdigit():continue
+    try:age=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.strptime(pub.strip(),'%a, %d %b %Y %H:%M:%S %Z').replace(tzinfo=datetime.timezone.utc)).total_seconds()
+    except Exception:age=0
+    if age>3600:continue          # veraltete Meldung nicht zählen
+    free=int(d.group(2));g=S['g'].setdefault(m.group(1),{})
+    v=g.get(str(slot),[free,0,0]);k=min(v[1]+1,12)            # gleitender Mittelwert über ca. 12 Wochen
+    v=[round(v[0]+(free-v[0])/k,1),v[1]+1,round(v[2]+((1 if free<=5 else 0)-v[2])/k,3)]
+    g[str(slot)]=v;n+=1
+S['runs']+=1;S['since']=S['since'] or now.isoformat(timespec='minutes');S['at']=now.isoformat(timespec='minutes')
+json.dump(S,open(P,'w'),separators=(',',':'))
+print('garages',n,'slot',slot)
