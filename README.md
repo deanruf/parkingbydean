@@ -36,6 +36,11 @@ Optional `&an=2026-12-05T19:30` für eine Ankunftszeit.
 
 `https://parkbydean.ch/?p=zg:2176` öffnet direkt ein Parkhaus (Teilen-Link).
 
+`?q=Bahnhofstrasse 50 Zürich` sucht eine Adresse als Ziel (für Kalender-Termine), `?hier` startet mit dem Standort (Siri-Kurzbefehl), `?auto=47.37,8.54&n=Parkhaus Urania&bis=<ms>` zeigt ein geteiltes Auto.
+
+## Mitteilungs-Server (`worker/`)
+Cloudflare Worker mit zwei Durable Objects: `Reminder` (Erinnerung vor Ablauf der Parkzeit) und `Watcher` (Plan B: Parkhaus bis zur Ankunft alle 2 Minuten prüfen, bei Knappheit Ausweichmöglichkeit melden). Veröffentlicht über `.github/workflows/push.yml` mit dem Secret `CLOUDFLARE_API_TOKEN`.
+
 ## Überwachung und Test
 - `scripts/health.py` prüft nach jedem Lauf alle Quellen. Fällt eine Stadt länger als 2 Stunden aus oder ist eine nächtliche Datei veraltet, eröffnet der Ablauf ein Issue mit dem Label `datenquelle` und schliesst es wieder, sobald alles läuft.
 - `.github/workflows/test.yml` startet bei jeder Änderung an der App `scripts/smoke.py`: Liste, Karte, Parkhaus-Ansicht, vier Sprachen, Bern.
