@@ -7,6 +7,14 @@ workers_dev = true
 name = "REMINDER"
 class_name = "Reminder"
 
+[[durable_objects.bindings]]
+name = "WATCHER"
+class_name = "Watcher"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Reminder"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Watcher"]

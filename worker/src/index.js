@@ -99,6 +99,51 @@ export class Reminder {
   }
 }
 
+
+// ---------- Plan B: Parkhaus beobachten, bis man ankommt ----------
+const RAW_LIVE = 'https://raw.githubusercontent.com/deanruf/parkingbydean/data/live_ch.json';
+async function liveData(src) {
+  const out = {};
+  if (src === 'zh') {
+    const x = await (await fetch('https://www.pls-zh.ch/plsFeed/rss', { headers: { 'User-Agent': 'parkbydean-push' } })).text();
+    for (const m of x.matchAll(/<link>[^<]*pid=([\w-]+)[^<]*<\/link>\s*<description>\s*([^\s<\/]+)\s*\/\s*([^\s<]+)/g))
+      out[m[1]] = { s: m[2], f: /^\d+$/.test(m[3]) && m[2] === 'open' ? +m[3] : null };
+  } else {
+    const d = await (await fetch(RAW_LIVE + '?t=' + Date.now(), { cf: { cacheTtl: 60 } })).json();
+    for (const c of Object.values(d.c || {})) for (const l of c.lots || []) out[l.id] = { s: l.s || 'open', f: l.f ?? null };
+  }
+  return out;
+}
+const fill = (t, o) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
+export class Watcher {
+  constructor(state, env) { this.state = state; this.env = env }
+  async fetch(req) {
+    if (req.method === 'DELETE') { await this.state.storage.deleteAlarm(); await this.state.storage.deleteAll(); return json({ ok: true }) }
+    const r = await req.json();
+    await this.state.storage.put('w', r);
+    await this.state.storage.setAlarm(Date.now() + 90e3);
+    return json({ ok: true });
+  }
+  async alarm() {
+    const r = await this.state.storage.get('w');
+    if (!r) return;
+    if (Date.now() > r.until) { await this.state.storage.deleteAll(); return }
+    let d = null;
+    try { d = await liveData(r.w.src) } catch (e) { }
+    const t = d && d[r.w.id];
+    if (t && (t.s !== 'open' || (t.f != null && t.f <= r.w.min))) {
+      const alt = (r.w.alts || []).map((a) => ({ ...a, f: d[a.id] && d[a.id].s === 'open' ? d[a.id].f : null })).find((a) => a.f != null && a.f >= Math.max(10, r.w.min * 2));
+      const o = { n: r.w.n, f: t.f ?? 0, a: alt && alt.n, ad: alt && alt.d, af: alt && alt.f };
+      const title = fill(t.s !== 'open' || !t.f ? r.tpl.full : r.tpl.title, o);
+      const body = fill(alt ? r.tpl.body : r.tpl.bodyNoAlt, o);
+      const res = await sendPush(this.env, r.sub, { title, body, tag: 'pz-planb' });
+      await this.state.storage.deleteAll();
+      return;
+    }
+    await this.state.storage.setAlarm(Date.now() + 120e3);
+  }
+}
+
 // ---------- Schnittstelle für die App ----------
 export default {
   async fetch(req, env) {
@@ -106,6 +151,33 @@ export default {
     const url = new URL(req.url);
     const res = await (async () => {
       if (url.pathname === '/key' && req.method === 'GET') return json({ key: (await vapidKeys(env)).pub });
+      if (url.pathname === '/live' && req.method === 'GET') {          // Prüfhilfe: liest der Server die Daten?
+        const d = await liveData(url.searchParams.get('src') === 'ch' ? 'ch' : 'zh');
+        return json({ n: Object.keys(d).length, x: d[url.searchParams.get('id')] || null });
+      }
+      const w = url.pathname.match(/^\/w\/([A-Za-z0-9_-]{16,64})$/);
+      if (w) {
+        const stub = env.WATCHER.get(env.WATCHER.idFromName(w[1]));
+        if (req.method === 'DELETE') return stub.fetch('https://do/', { method: 'DELETE' });
+        if (req.method !== 'PUT') return json({ error: 'method' }, 405);
+        const txt = await req.text();
+        if (txt.length > 6000) return json({ error: 'zu gross' }, 413);
+        let b; try { b = JSON.parse(txt) } catch { return json({ error: 'json' }, 400) }
+        const s = b.sub, x = b.w || {};
+        if (!s || typeof s.endpoint !== 'string' || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ error: 'sub' }, 400);
+        let host; try { host = new URL(s.endpoint).hostname } catch { return json({ error: 'endpoint' }, 400) }
+        if (!PUSH_HOSTS.test(host)) return json({ error: 'endpoint' }, 400);
+        if (!/^[\w:+-]{1,40}$/.test(x.id || '') || !['zh', 'ch'].includes(x.src)) return json({ error: 'w' }, 400);
+        const str = (v, n) => String(v || '').slice(0, n);
+        const rec = {
+          sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } },
+          w: { id: x.id, src: x.src, n: str(x.n, 60), min: Math.max(1, Math.min(100, +x.min || 5)),
+            alts: (Array.isArray(x.alts) ? x.alts : []).slice(0, 6).filter((a) => /^[\w:+-]{1,40}$/.test(a.id || '')).map((a) => ({ id: a.id, n: str(a.n, 60), d: Math.max(0, Math.min(99, +a.d || 0)) })) },
+          until: Math.min(Date.now() + 3 * 36e5, +b.until || Date.now() + 36e5),
+          tpl: { title: str(b.tpl && b.tpl.title, 80), full: str(b.tpl && b.tpl.full, 80), body: str(b.tpl && b.tpl.body, 200), bodyNoAlt: str(b.tpl && b.tpl.bodyNoAlt, 200) },
+        };
+        return stub.fetch('https://do/', { method: 'PUT', body: JSON.stringify(rec) });
+      }
       const m = url.pathname.match(/^\/r\/([A-Za-z0-9_-]{16,64})$/);
       if (!m) return json({ error: 'not found' }, 404);
       const stub = env.REMINDER.get(env.REMINDER.idFromName(m[1]));
