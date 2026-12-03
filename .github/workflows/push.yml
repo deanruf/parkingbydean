@@ -25,6 +25,11 @@ jobs:
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN und CLOUDFLARE_ACCOUNT_ID fehlen unter Settings → Secrets and variables → Actions"; exit 1; fi
+          # Account ID bereinigen (Leerzeichen, Zeilenumbrüche, ganze Adresse eingefügt)
+          id=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -oiE '[0-9a-f]{32}' | head -1)
+          if [ -z "$id" ]; then echo "::error::CLOUDFLARE_ACCOUNT_ID enthält keine gültige Account ID (32 Zeichen aus 0-9 und a-f)"; exit 1; fi
+          echo "::add-mask::$id"; echo "CLOUDFLARE_ACCOUNT_ID=$id" >> "$GITHUB_ENV"
+          tok=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]'); echo "::add-mask::$tok"; echo "CLOUDFLARE_API_TOKEN=$tok" >> "$GITHUB_ENV"
       - name: Server veröffentlichen
         run: npx -y wrangler@4 deploy
       - name: Push-Schlüssel einmalig erzeugen
