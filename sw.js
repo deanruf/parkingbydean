@@ -1,5 +1,5 @@
 /* Parking Zürich: App-Hülle und Bibliotheken zwischenspeichern, Live-Daten und Karte immer frisch laden */
-const V='pz-2026-12-02g';
+const V='pz-2026-12-03a';
 const SHELL=['./','core.js','street.js','manifest.webmanifest','icon-192.png','icon-180.png','vendor/leaflet.js','vendor/leaflet.css','vendor/leaflet-maplibre-gl.js','vendor/maplibre-gl.css','vendor/Inter-latin.woff2','vendor/BricolageGrotesque-latin.woff2'];
 const LIBS=/^https:\/\/(cdnjs\.cloudflare\.com|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|raw\.githubusercontent\.com)\//;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
@@ -12,3 +12,5 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
     const net=fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res}).catch(()=>hit||Response.error());
     if(hit){e.waitUntil(net);return hit}return net}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs)if('focus' in c)return c.focus();return self.clients.openWindow('./')}))});
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={title:'Parking by Dean',body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'Parking by Dean',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'pz-car',renotify:true}))});
