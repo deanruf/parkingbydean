@@ -22,7 +22,7 @@ small{color:#7F8DAD}</style></head>
 <h2>Dienste, die dein Gerät direkt abfragt</h2>
 <p>Um die App anzuzeigen, lädt dein Browser Daten direkt von folgenden Anbietern. Dabei erhalten diese technisch bedingt deine IP-Adresse und Browserangaben:</p>
 <ul>
-<li><b>GitHub Pages</b> (GitHub Inc., USA): Auslieferung der App sowie der Prognose-, Tarif- und Anlassdaten, der freien Plätze und Tarife in Basel, Bern, Genf, Luzern, St. Gallen und Zug und der P+Rail-Parkplätze (raw.githubusercontent.com). Diese Daten holt ein automatischer Ablauf bei den Betreibern ab, dein Gerät fragt die Betreiber nicht direkt.</li>
+<li><b>GitHub Pages</b> (GitHub Inc., USA): Auslieferung der App sowie der Prognose-, Tarif- und Anlassdaten, der Strassenparkplätze in Bern, der freien Plätze und Tarife in Basel, Bern, Genf, Luzern, St. Gallen und Zug und der P+Rail-Parkplätze (raw.githubusercontent.com). Diese Daten holt ein automatischer Ablauf bei den Betreibern ab, dein Gerät fragt die Betreiber nicht direkt.</li>
 <li><b>OpenFreeMap</b>: Kartenkacheln; als Ersatz <b>swisstopo</b> (Bundesamt für Landestopografie)</li>
 <li><b>Stadt Zürich</b> (pls-zh.ch): freie Plätze; als Ersatz <b>ParkenDD</b> (api.parkendd.de)</li>
 <li><b>swisstopo</b> (api3.geo.admin.ch): Adresssuche, dabei wird dein Suchbegriff übertragen</li>
@@ -32,7 +32,11 @@ small{color:#7F8DAD}</style></head>
 </ul>
 <p>Schriften und Programmbibliotheken liegen auf parkbydean.ch selbst, es werden keine Google-Dienste geladen. Tippst du auf «Route», «Outlook» oder «Google», öffnest du die Seite des jeweiligen Anbieters, und dessen Datenschutzbestimmungen gelten.</p>
 <h2>Mitteilungen</h2>
-<p>Schaltest du die Mitteilung für dein Auto ein, speichert ein kleiner Server bei <b>Cloudflare</b> (Cloudflare Inc., USA) die Push-Adresse deines Geräts, die Ablaufzeit und den Text der Erinnerung. Standort, Name oder Kennzeichen werden nicht übertragen. Der Eintrag wird nach der Erinnerung oder beim Tippen auf «Weggefahren» gelöscht. Bei «Plan B» speichert der Server zusätzlich während höchstens 90 Minuten das beobachtete Parkhaus und bis zu sechs Ausweich-Parkhäuser. Die Mitteilung selbst stellt der Push-Dienst deines Geräts zu (Apple, Google oder Mozilla).</p>
+<p>Schaltest du die Mitteilung für dein Auto ein, speichert ein kleiner Server bei <b>Cloudflare</b> (Cloudflare Inc., USA) die Push-Adresse deines Geräts, die Ablaufzeit und den Text der Erinnerung. Standort, Name oder Kennzeichen werden nicht übertragen. Der Eintrag wird nach der Erinnerung oder beim Tippen auf «Weggefahren» gelöscht. Bei «Plan B» speichert der Server zusätzlich während höchstens 90 Minuten das beobachtete Parkhaus und bis zu sechs Ausweich-Parkhäuser. Bei «Feste Termine» speichert der Server für jeden Termin den Namen, den Ort des Ziels, Wochentage, Uhrzeit und bis zu sechs Parkhäuser in der Nähe, bis du den Termin löschst. Die Mitteilung selbst stellt der Push-Dienst deines Geräts zu (Apple, Google oder Mozilla).</p>
+<h2>Foto und Notiz zum Auto</h2>
+<p>Ein Foto vom Parkplatz und die Notiz zu Etage oder Platz bleiben nur auf deinem Gerät und werden bei «Weggefahren» gelöscht.</p>
+<h2>An Deansday senden</h2>
+<p>Nur wenn du im Parkverlauf einen Deansday-Token hinterlegst: Tippst du bei einem Eintrag auf «An Deansday», gehen Betrag und Name des Parkplatzes an deinen Deansday-Server (Cloudflare). Der Token bleibt auf deinem Gerät.</p>
 <h2>Deine Rechte</h2>
 <p>Wir speichern keine Personendaten auf eigenen Servern. Für Fragen zum Datenschutz erreichst du uns über die Projektseite auf <a href="https://github.com/deanruf/parkingbydean/issues" rel="noopener">GitHub</a>.</p>
 <p><small>Stand: Dezember 2026</small></p>

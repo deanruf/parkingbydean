@@ -91,7 +91,7 @@ export class Reminder {
       if (sent.includes(i) || x.t > now + 30e3) continue;
       sent.push(i);
       if (now - x.t > 15 * 60e3) continue; // zu spät, nicht mehr schicken
-      const res = await sendPush(this.env, r.sub, { title: x.title, body: x.body, tag: 'pz-car' });
+      const res = await sendPush(this.env, r.sub, { title: x.title, body: x.body, tag: 'pz-car', url: './?wo=1' });
       if (res.status === 404 || res.status === 410) { await this.state.storage.deleteAll(); return }
     }
     await this.state.storage.put('r', { ...r, sent });
@@ -144,6 +144,68 @@ export class Watcher {
   }
 }
 
+// ---------- Feste Termine: vor dem Termin das beste Parkhaus melden ----------
+const TZ = 'Europe/Zurich';
+const zParts = (t) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).filter((x) => x.type !== 'literal').map((x) => [x.type, +x.value]));
+function zUtc(y, mo, d, h, mi) {            // Ortszeit Zürich → Zeitpunkt (Sommer-/Winterzeit beachtet)
+  const want = Date.UTC(y, mo - 1, d, h, mi); let g = want;
+  for (let i = 0; i < 3; i++) { const p = zParts(g); g += want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) }
+  return g;
+}
+function nextStart(it, from, skip) {  // nächster Termin, dessen Meldezeit nach «from» liegt
+  const [h, mi] = it.hm.split(':').map(Number), p = zParts(from);
+  for (let k = 0; k < 9; k++) {
+    const dt = new Date(Date.UTC(p.year, p.month - 1, p.day + k));
+    if (!it.days.includes(dt.getUTCDay())) continue;
+    const t = zUtc(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate(), h, mi);
+    if (t - it.lead * 60e3 > from && t !== skip) return t;
+  }
+  return null;
+}
+function pickGarage(c, live) {
+  const xs = c.map((x) => ({ ...x, f: live[x.id] && live[x.id].s === 'open' ? live[x.id].f : null }));
+  const ok = xs.filter((x) => x.f != null && x.f >= 15);
+  if (ok.length) return { best: ok[0], alt: ok.find((x) => x !== ok[0] && x.f >= 2 * ok[0].f && x.d - ok[0].d <= 6) || null };
+  const any = xs.filter((x) => x.f).sort((a, b) => b.f - a.f)[0];
+  return { best: any || null, alt: null };
+}
+export class Termine {
+  constructor(state, env) { this.state = state; this.env = env }
+  async fetch(req) {
+    if (req.method === 'DELETE') { await this.state.storage.deleteAlarm(); await this.state.storage.deleteAll(); return json({ ok: true }) }
+    const r = await req.json(), old = (await this.state.storage.get('r')) || {};
+    r.sent = old.sent || {};
+    await this.state.storage.put('r', r);
+    return json({ ok: true, next: await this.plan(r) });
+  }
+  async plan(r) {
+    const now = Date.now(); let a = null;
+    for (const it of r.list) { const t = nextStart(it, now, r.sent[it.id]); if (t != null) { const x = t - it.lead * 60e3; if (a == null || x < a) a = x } }
+    if (a != null) await this.state.storage.setAlarm(Math.max(a, now + 1000)); else await this.state.storage.deleteAlarm();
+    return a;
+  }
+  async alarm() {
+    const r = await this.state.storage.get('r');
+    if (!r) return;
+    const now = Date.now(), cache = {};
+    for (const it of r.list) {
+      const t = nextStart(it, now - 15 * 60e3, r.sent[it.id]);
+      if (t == null || t - it.lead * 60e3 > now + 60e3) continue;     // noch nicht dran
+      r.sent[it.id] = t;
+      if (now - (t - it.lead * 60e3) > 15 * 60e3) continue;           // zu spät, nicht mehr schicken
+      const live = {};
+      for (const src of [...new Set(it.c.map((x) => x.src))]) { try { cache[src] = cache[src] || await liveData(src) } catch (e) { cache[src] = {} } Object.assign(live, cache[src]) }
+      const { best, alt } = pickGarage(it.c, live);
+      const title = fill(r.tpl.title, { n: it.n, t: it.hm });
+      const body = best ? fill(r.tpl.body, { g: best.n, f: best.f, d: best.d }) + (alt ? fill(r.tpl.alt, { a: alt.n, af: alt.f }) : '') : fill(r.tpl.none, { n: it.n });
+      const res = await sendPush(this.env, r.sub, { title, body, tag: 'pz-tm-' + it.id, url: `./?ziel=${it.lat},${it.lng}&name=${encodeURIComponent(it.n)}` });
+      if (res.status === 404 || res.status === 410) { await this.state.storage.deleteAll(); return }
+    }
+    await this.state.storage.put('r', r);
+    await this.plan(r);
+  }
+}
+
 // ---------- Schnittstelle für die App ----------
 export default {
   async fetch(req, env) {
@@ -151,6 +213,10 @@ export default {
     const url = new URL(req.url);
     const res = await (async () => {
       if (url.pathname === '/key' && req.method === 'GET') return json({ key: (await vapidKeys(env)).pub });
+      if (url.pathname === '/probe/win' && req.method === 'GET') {     // Prüfhilfe: erreicht der Server das Parkleitsystem Winterthur?
+        try { const r = await fetch('https://stadtplan.winterthur.ch/wms/Parkleitsystem?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ms:ParkleitsystemLayer&MAXFEATURES=3', { cf: { cacheTtl: 60 } }); const t = await r.text(); return json({ status: r.status, n: t.length, head: t.slice(0, 1500) }) }
+        catch (e) { return json({ error: String(e).slice(0, 200) }, 502) }
+      }
       if (url.pathname === '/live' && req.method === 'GET') {          // Prüfhilfe: liest der Server die Daten?
         const d = await liveData(url.searchParams.get('src') === 'ch' ? 'ch' : 'zh');
         return json({ n: Object.keys(d).length, x: d[url.searchParams.get('id')] || null });
@@ -177,6 +243,30 @@ export default {
           tpl: { title: str(b.tpl && b.tpl.title, 80), full: str(b.tpl && b.tpl.full, 80), body: str(b.tpl && b.tpl.body, 200), bodyNoAlt: str(b.tpl && b.tpl.bodyNoAlt, 200) },
         };
         return stub.fetch('https://do/', { method: 'PUT', body: JSON.stringify(rec) });
+      }
+      const tm = url.pathname.match(/^\/t\/([A-Za-z0-9_-]{16,64})$/);
+      if (tm) {
+        const stub = env.TERMINE.get(env.TERMINE.idFromName(tm[1]));
+        if (req.method === 'DELETE') return stub.fetch('https://do/', { method: 'DELETE' });
+        if (req.method !== 'PUT') return json({ error: 'method' }, 405);
+        const txt = await req.text();
+        if (txt.length > 20000) return json({ error: 'zu gross' }, 413);
+        let b; try { b = JSON.parse(txt) } catch { return json({ error: 'json' }, 400) }
+        const s = b.sub;
+        if (!s || typeof s.endpoint !== 'string' || !s.keys || !s.keys.p256dh || !s.keys.auth) return json({ error: 'sub' }, 400);
+        let host; try { host = new URL(s.endpoint).hostname } catch { return json({ error: 'endpoint' }, 400) }
+        if (!PUSH_HOSTS.test(host)) return json({ error: 'endpoint' }, 400);
+        const str = (v, n) => String(v || '').slice(0, n);
+        const list = (Array.isArray(b.list) ? b.list : []).slice(0, 10).map((x) => ({
+          id: str(x.id, 16).replace(/[^a-z0-9]/g, ''), n: str(x.n, 40), lat: +x.lat, lng: +x.lng,
+          days: [...new Set((Array.isArray(x.days) ? x.days : []).map(Number).filter((d) => d >= 0 && d <= 6))],
+          hm: /^([01]\d|2[0-3]):[0-5]\d$/.test(x.hm) ? x.hm : '', lead: Math.max(10, Math.min(120, +x.lead || 30)),
+          c: (Array.isArray(x.c) ? x.c : []).slice(0, 6).filter((a) => /^[\w:+-]{1,40}$/.test(a.id || '') && ['zh', 'ch'].includes(a.src)).map((a) => ({ id: a.id, src: a.src, n: str(a.n, 60), d: Math.max(0, Math.min(99, +a.d || 0)) })),
+        })).filter((x) => x.id.length >= 4 && x.n && x.hm && x.days.length && x.c.length && x.lat > 45.8 && x.lat < 47.9 && x.lng > 5.9 && x.lng < 10.6);
+        if (!list.length) return json({ error: 'termine' }, 400);
+        const tpl = { title: str(b.tpl && b.tpl.title, 80), body: str(b.tpl && b.tpl.body, 200), alt: str(b.tpl && b.tpl.alt, 200), none: str(b.tpl && b.tpl.none, 200) };
+        if (!tpl.title || !tpl.body) return json({ error: 'tpl' }, 400);
+        return stub.fetch('https://do/', { method: 'PUT', body: JSON.stringify({ sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, list, tpl }) });
       }
       const m = url.pathname.match(/^\/r\/([A-Za-z0-9_-]{16,64})$/);
       if (!m) return json({ error: 'not found' }, 404);

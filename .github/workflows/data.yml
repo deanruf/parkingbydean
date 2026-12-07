@@ -37,6 +37,10 @@ jobs:
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/prail.json') == ''
         continue-on-error: true
         run: python scripts/prail.py out
+      - name: Strassenparkplätze Bern
+        if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/street_be.txt') == ''
+        continue-on-error: true
+        run: python scripts/street_be.py out
       - name: Tarife abgleichen
         if: github.event.schedule == '23 1 * * *' || github.event_name == 'workflow_dispatch' || hashFiles('out/tariffs.json') == ''
         run: python scripts/tariffs.py out

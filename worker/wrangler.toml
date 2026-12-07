@@ -11,6 +11,10 @@ class_name = "Reminder"
 name = "WATCHER"
 class_name = "Watcher"
 
+[[durable_objects.bindings]]
+name = "TERMINE"
+class_name = "Termine"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Reminder"]
@@ -18,3 +22,7 @@ new_sqlite_classes = ["Reminder"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Watcher"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Termine"]
