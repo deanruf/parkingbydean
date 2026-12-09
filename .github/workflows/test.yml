@@ -10,12 +10,18 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]     # webkit = Engine von Safari auf dem iPhone
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
-      - name: App starten und durchklicken
+      - run: pip install playwright==1.63.0 && python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: App starten und durchklicken (${{ matrix.engine }})
+        env:
+          ENGINE: ${{ matrix.engine }}
         run: python scripts/smoke.py
