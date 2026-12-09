@@ -32,6 +32,12 @@ jobs:
         run: |
           if npx -y wrangler@4 secret list | grep -q VAPID_JWK; then echo "Push-Schlüssel ist schon da"; exit 0; fi
           node -e "crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']).then(k=>crypto.subtle.exportKey('jwk',k.privateKey)).then(j=>process.stdout.write(JSON.stringify({d:j.d,x:j.x,y:j.y})))" | npx -y wrangler@4 secret put VAPID_JWK
+      - name: GitHub-Schlüssel für den Sammellauf hinterlegen
+        env:
+          GH_DISPATCH: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_DISPATCH" ]; then echo "GH_DISPATCH_TOKEN ist noch nicht hinterlegt. Der Server stösst den Sammellauf noch nicht an."; exit 0; fi
+          printf '%s' "$GH_DISPATCH" | tr -d '[:space:]' | npx -y wrangler@4 secret put GH_DISPATCH
       - name: Prüfen
         run: |
           sleep 10

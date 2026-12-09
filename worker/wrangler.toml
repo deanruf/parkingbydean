@@ -26,3 +26,7 @@ new_sqlite_classes = ["Watcher"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["Termine"]
+
+# alle 15 Min. den Sammellauf auf GitHub anstossen (nur wenn der Schlüssel GH_DISPATCH hinterlegt ist)
+[triggers]
+crons = ["4,19,34,49 * * * *"]

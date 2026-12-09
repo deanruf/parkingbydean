@@ -208,15 +208,22 @@ export class Termine {
 
 // ---------- Schnittstelle für die App ----------
 export default {
+  // Alle 15 Min.: den Sammellauf auf GitHub anstossen. GitHub selbst startet ihn trotz Zeitplan nur etwa stündlich.
+  async scheduled(event, env) {
+    if (!env.GH_DISPATCH) return;                 // Schlüssel noch nicht hinterlegt
+    const r = await fetch('https://api.github.com/repos/deanruf/parkingbydean/actions/workflows/data.yml/dispatches', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.GH_DISPATCH, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'parkbydean-push', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main', inputs: { quick: 'true' } }),
+    });
+    if (!r.ok) console.log('Sammellauf', r.status, (await r.text()).slice(0, 200));
+  },
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     const url = new URL(req.url);
     const res = await (async () => {
       if (url.pathname === '/key' && req.method === 'GET') return json({ key: (await vapidKeys(env)).pub });
-      if (url.pathname === '/probe/win' && req.method === 'GET') {     // Prüfhilfe: erreicht der Server das Parkleitsystem Winterthur?
-        try { const r = await fetch('https://stadtplan.winterthur.ch/wms/Parkleitsystem?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=ms:ParkleitsystemLayer&MAXFEATURES=3', { cf: { cacheTtl: 60 } }); const t = await r.text(); return json({ status: r.status, n: t.length, head: t.slice(0, 1500) }) }
-        catch (e) { return json({ error: String(e).slice(0, 200) }, 502) }
-      }
+      if (url.pathname === '/cron' && req.method === 'GET') return json({ on: !!env.GH_DISPATCH });   // stösst der Server den Sammellauf an?
       if (url.pathname === '/live' && req.method === 'GET') {          // Prüfhilfe: liest der Server die Daten?
         const d = await liveData(url.searchParams.get('src') === 'ch' ? 'ch' : 'zh');
         return json({ n: Object.keys(d).length, x: d[url.searchParams.get('id')] || null });
