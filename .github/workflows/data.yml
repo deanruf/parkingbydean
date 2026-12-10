@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Datenzweig holen
@@ -31,30 +31,39 @@ jobs:
       - name: Tarife Basel, Bern, St. Gallen
         if: github.event.schedule == '23 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.quick) || hashFiles('out/tar_ch.json') == ''
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/tarch.py out
       - name: Weitere Städte
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/cities.py out
       - name: Freie Plätze speichern
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/collect.py out
       - name: Verlauf Basel einmalig nachladen
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/backfill_bs.py out
       - name: P+Rail
         if: github.event.schedule == '23 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.quick) || hashFiles('out/prail.json') == ''
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/prail.py out
       - name: Strassenparkplätze Bern
         if: github.event.schedule == '23 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.quick) || hashFiles('out/street_be.txt') == ''
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/street_be.py out
       - name: Tarife abgleichen
         if: github.event.schedule == '23 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.quick) || hashFiles('out/tariffs.json') == ''
+        continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/tariffs.py out
       - name: Anlässe holen
         if: github.event.schedule == '23 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.quick) || hashFiles('out/events.json') == ''
         continue-on-error: true
+        timeout-minutes: 3
         run: python scripts/events.py out
       - name: Zustand prüfen
         id: health
@@ -81,6 +90,7 @@ jobs:
           n=$(gh issue list -R "$GITHUB_REPOSITORY" --label datenquelle --state open --json number -q '.[0].number')
           if [ -n "$n" ]; then gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Alle Datenquellen liefern wieder."; fi
       - name: Speichern
+        if: always()          # auch wenn ein Schritt davor am Zeitlimit hängen blieb
         run: |
           cd out
           git config user.name "parkbydean-bot"
