@@ -38,6 +38,9 @@ jobs:
       - name: Freie Plätze speichern
         continue-on-error: true
         run: python scripts/collect.py out
+      - name: Verlauf Basel einmalig nachladen
+        continue-on-error: true
+        run: python scripts/backfill_bs.py out
       - name: P+Rail
         if: github.event.schedule == '23 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.quick) || hashFiles('out/prail.json') == ''
         continue-on-error: true

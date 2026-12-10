@@ -92,7 +92,7 @@ def luzern():
         if not p or not x.get('capacity'):continue
         st='open' if x.get('opened') and not x.get('maintenance') else 'closed'
         out.append({'id':'lu:'+code.lower(),'n':p.get('description') or x.get('description'),'a':'Luzern','lat':float(p['lat']),'lng':float(p['lng']),'t':x['capacity'],
-                    'f':x.get('vacancy') if st=='open' else None,'s':st,'ts':x.get('datestamp')})
+                    'f':x.get('vacancy') if st=='open' else None,'s':st,'ts':x.get('datestamp'),**({'u':p['url']} if p.get('url','').startswith('https://') else {})})
     return out
 city('basel','Basel',basel);city('genf','Genève',genf);city('luzern','Luzern',luzern);city('bern','Bern',bern);city('stgallen','St. Gallen',stgallen);city('zug','Zug',zug)
 prev={}

@@ -10,6 +10,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8799),functools.partial(Quiet,directory=ROOT))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 BASE='http://127.0.0.1:8799/'
+import re
+NET=re.compile(r'access control checks|Failed to fetch|Load failed|NetworkError|cannot load',re.I)   # eine fremde Quelle ist gerade nicht erreichbar: kein Fehler der App
 fails=[]
 def check(ok,msg):
     print(('OK   ' if ok else 'FEHLER ')+msg)
@@ -22,7 +24,7 @@ async def main():
         errs=[]
         async def page(ua=None,init="localStorage.setItem('pz.intro','1');localStorage.setItem('pz.a2hs','1')",w=390):
             c=await b.new_context(viewport={'width':w,'height':844},locale='de-CH',service_workers='block',**({'user_agent':ua,'has_touch':True} if ua else {}))
-            pg=await c.new_page();pg.on('pageerror',lambda e:errs.append(str(e)))
+            pg=await c.new_page();pg.on('pageerror',lambda e:NET.search(str(e)) or errs.append(str(e)))
             if init:await pg.add_init_script(init)
             return pg
         ev=lambda pg,js:pg.evaluate(js)
@@ -43,6 +45,8 @@ async def main():
         has=await ready(pg,"document.querySelectorAll('.patc rect').length===168",8000)
         check(has,'«Wann hat es hier Platz?» mit Wochenraster')
         if has:
+            await pg.click('.patd summary');await pg.wait_for_timeout(300)
+            check(await ev(pg,"document.querySelector('.patd').open&&document.querySelector('.patc svg').getBoundingClientRect().height>60"),'Wochenraster klappt auf')
             await ev(pg,"document.querySelector('.patc rect[data-pat=\"5,14\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");await pg.wait_for_timeout(1000)
             check(await ev(pg,"!document.querySelector('#fcpill').hidden&&/14:00/.test(document.querySelector('#fcpill').textContent)"),'Zeit antippen setzt die Ankunft')
             check(await ev(pg,"document.querySelectorAll('.gm.est').length")>0,'Karte zeigt die erwartete Belegung')
