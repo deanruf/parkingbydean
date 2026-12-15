@@ -113,6 +113,8 @@ async def main():
         check(await ready(pn,"__pz.S.ch&&__pz.S.ch.srv===true&&(__pz.S.live['bs:test']||{}).free===42"),'freie Plätze der Städte kommen vom eigenen Server')
         check(await ready(pn,"__pz.S.zhVia==='pdd'&&(__pz.S.live.urania||{}).free===123&&__pz.S.liveErr===false",15000),'Zürich über den eigenen Server, wenn das Parkleitsystem nicht antwortet')
         check(await ev(pn,"!!document.querySelector('[data-ds]')"),'Link «Datenstand» unten in der Liste')
+        check(await ev(pn,"(document.querySelector('a[data-fb]')||{}).href||''")=='mailto:feedback@parkbydean.ch?subject=Feedback%20zu%20Parking%20by%20Dean','Feedback-Link öffnet ein Mail')
+        check(await ev(pn,fits),'Fusszeile mit Feedback passt in die Breite')
         await pn.click('#live');await pn.wait_for_timeout(700)
         t=await body(pn);check('Wie aktuell sind die Zahlen?' in t and 'Ersatzquelle ParkenDD' in t and '1 von 1 Parkhäusern melden' in t and 'aktuell' in t,'«live» antippen öffnet den Datenstand je Stadt')
         check(await ev(pn,fits),'Datenstand passt in die Breite')
