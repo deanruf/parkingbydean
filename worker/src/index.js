@@ -130,7 +130,12 @@ export class Sammler {
     if (p === '/done') return json(await this.done());
     if (p === '/due') { const m = (await this.state.storage.get('meta')) || {}; return json({ due: !m.ms || Date.now() - m.ms > 10 * 60e3 }) }
     if (p === '/live_ch') return this.cached('live', 45e3, () => this.liveCh());
-    if (p === '/live_zh') return this.cached('zh', 45e3, () => this.state.storage.get('c:zh'));
+    if (p === '/live_zh') {                                   // Zürich auf Abruf auffrischen (höchstens alle 4 Min.), ohne die Statistik zu zählen
+      const h = (await this.state.storage.get('h:zh')) || {};
+      if (!this.zhBusy && Date.now() - Math.max(h.got || 0, h.tms || 0) > 4 * 60e3) this.zhBusy = this.run('zh', false).finally(() => { this.zhBusy = null });
+      if (this.zhBusy) await this.zhBusy;
+      return this.cached('zh', 45e3, () => this.state.storage.get('c:zh'));
+    }
     if (p === '/stats') return this.cached('stats', 10 * 60e3, () => this.stats());
     if (p === '/health') return this.cached('health', 45e3, () => this.health());
     return json({ error: 'pfad' }, 404);
@@ -162,7 +167,7 @@ export class Sammler {
     this.tarch = t;
     return t ? t.d : null;
   }
-  async run(key) {
+  async run(key, cnt = true) {
     const st = this.state.storage, now = Date.now();
     let free, via = null;                                    // free: [Parkhaus, freie Plätze] für die Statistik
     try {
@@ -180,11 +185,11 @@ export class Sammler {
       } else return { error: 'quelle' };
     } catch (e) {
       const h = (await st.get('h:' + key)) || {};
-      await st.put('h:' + key, { ...h, fail: (h.fail || 0) + 1, err: String(e).slice(0, 120), tried: iso(now) });
+      await st.put('h:' + key, { ...h, fail: (h.fail || 0) + 1, err: String(e).slice(0, 120), tried: iso(now), tms: now });
       this.mem = {};
       return { key, ok: false, err: String(e).slice(0, 120) };
     }
-    const h0 = (await st.get('h:' + key)) || {}, count = !!(await st.get('seeded')) && !(h0.ms && now - h0.ms < 5 * 60e3);   // nicht doppelt zählen
+    const h0 = (await st.get('h:' + key)) || {}, count = cnt && !!(await st.get('seeded')) && !(h0.ms && now - h0.ms < 5 * 60e3);   // nicht doppelt zählen
     if (count && free.length) {
       const slot = slotOf(now);
       for (const part of chunks(free, 50)) {
@@ -197,7 +202,7 @@ export class Sammler {
         await st.put(o);
       }
     }
-    await st.put('h:' + key, { fail: 0, ok: iso(now), ms: count ? now : h0.ms || 0, via, n: free.length });
+    await st.put('h:' + key, { fail: 0, ok: iso(now), got: now, ms: count ? now : h0.ms || 0, via, n: free.length });
     this.mem = {};
     return { key, ok: true, via, n: free.length, counted: count };
   }

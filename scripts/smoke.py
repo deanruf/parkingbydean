@@ -96,6 +96,49 @@ async def main():
         t=await body(pg);check('Empfehlung' in t and 'Parkhäuser' in t,'Bern: Parkhäuser')
         check(await ready(pg,"/Blaue Zone|gebührenpflichtig/.test(document.querySelector('#body').innerText)",15000),'Bern: Strassenparkplätze')
 
+        # --- Daten vom eigenen Server, Zürich über den Ersatzweg, Datenstand, Kosten-Uhr, Ausweichen mit P+Rail
+        import json,time
+        iso=time.strftime('%Y-%m-%dT%H:%M:%S+00:00',time.gmtime());now=int(time.time()*1000);J={'Access-Control-Allow-Origin':'*'}
+        pn=await page()
+        ful=lambda d:(lambda r:r.fulfill(status=200,content_type='application/json',headers=J,body=json.dumps(d)))
+        await pn.route('**/data/live_ch.json',ful({'at':iso,'ok':['basel'],'st':{'basel':iso},'c':{'basel':{'n':'Basel','lots':[{'id':'bs:test','n':'Testhaus','a':'Basel','lat':47.55,'lng':7.59,'t':100,'f':42,'s':'open','ts':iso}]}}}))
+        await pn.route('**/data/live_zh.json',ful({'at':iso,'via':'parkendd','lots':{'urania':{'s':'open','f':123,'ts':now},'jelmoli':{'s':'open','f':7,'ts':now},'opera':{'s':'closed','f':None,'ts':now}}}))
+        await pn.route('**/plsFeed/rss',lambda r:r.abort())
+        async def loc(r):
+            x=re.search(r'[?&]x=([\d.]+)',r.request.url).group(1);y=re.search(r'[?&]y=([\d.]+)',r.request.url).group(1)
+            await r.fulfill(status=200,content_type='application/json',headers=J,body=json.dumps({'stations':[{'id':'s'+x.replace('.',''),'name':'Bahnhof','coordinate':{'x':float(x),'y':float(y)}}]}))
+        await pn.route('**/v1/locations**',loc)
+        await pn.route('**/v1/connections**',ful({'connections':[{'from':{'departure':'2026-12-15T10:42:00+0100'},'to':{'arrival':'2026-12-15T10:54:00+0100'},'duration':'00d00:12:00','sections':[{'journey':{}}]}]}))
+        await pn.goto(BASE+'?ziel=47.3712,8.5423&name=Paradeplatz')
+        check(await ready(pn,"__pz.S.ch&&__pz.S.ch.srv===true&&(__pz.S.live['bs:test']||{}).free===42"),'freie Plätze der Städte kommen vom eigenen Server')
+        check(await ready(pn,"__pz.S.zhVia==='pdd'&&(__pz.S.live.urania||{}).free===123&&__pz.S.liveErr===false",15000),'Zürich über den eigenen Server, wenn das Parkleitsystem nicht antwortet')
+        await ev(pn,"document.querySelector('[data-ds]').click()");await pn.wait_for_timeout(600)
+        t=await body(pn);check('Wie aktuell sind die Zahlen?' in t and 'Ersatzquelle ParkenDD' in t and '1 von 1 Parkhäusern melden' in t and 'aktuell' in t,'Datenstand je Stadt')
+        check(await ev(pn,fits),'Datenstand passt in die Breite')
+        await ev(pn,"document.querySelector('[data-back]').click()");await pn.wait_for_timeout(500)
+        # Kosten-Uhr
+        await ev(pn,"__pz.openGarage('urania')");await pn.wait_for_timeout(800)
+        await ev(pn,"document.querySelector('[data-park]').click()");await pn.wait_for_timeout(800)
+        await ev(pn,"__pz.S.car.start-=50*6e4;__pz.backToList()");await pn.wait_for_timeout(700)
+        k=await ev(pn,"JSON.stringify(__pz.costNow(__pz.S.car))");print('     Kosten-Uhr:',k)
+        check(await ev(pn,"(()=>{const k=__pz.costNow(__pz.S.car),el=document.querySelector('#carcard .cst');return !!k&&k.v>0&&!!k.nx&&k.nx.v>k.v&&k.nx.m>=1&&!!el&&/Bisher ca. CHF/.test(el.textContent)&&/in [0-9]+ Min. CHF/.test(el.textContent)})()"),'Kosten-Uhr auf der Auto-Karte')
+        check(await ev(pn,fits),'Auto-Karte mit Kosten passt in die Breite')
+        await ev(pn,"__pz.S.car.start-=6e5;document.querySelector('[data-carclear]').click()");await pn.wait_for_timeout(600)
+        # P+Rail: rund ums Ziel alles knapp
+        check(await ev(pn,"!document.querySelector('[data-pra]')"),'P+Rail-Ausweichen erscheint nicht, solange es Platz hat')
+        await ev(pn,"(()=>{const now=Date.now();for(const g of __pz.GARAGES)if(!g.src)__pz.S.live[g.id]={state:'open',free:2,ts:now};__pz.render(true)})()");await pn.wait_for_timeout(500)
+        has=await ev(pn,"!!document.querySelector('[data-pra]')");check(has,'P+Rail-Ausweichen erscheint, wenn es rund ums Ziel eng ist')
+        if has:
+            await ev(pn,"document.querySelector('[data-pra]').click()")
+            ok=await ready(pn,"document.querySelectorAll('.pra .prab').length>=1",30000)
+            print('     P+Rail:',(await ev(pn,"(document.querySelector('.pra')||document.querySelector('.ovres')||{}).innerText||''")).replace('\n',' | ')[:300])
+            check(ok and 'Min. mit dem ÖV bis zum Ziel' in await body(pn),'P+Rail-Vorschläge mit Fahrzeit')
+            check(await ev(pn,fits),'P+Rail-Vorschläge passen in die Breite')
+            for lang,word in [('en','min by public transport'),('fr','min en transports publics'),('it','min con i mezzi pubblici')]:
+                await pn.select_option('#langsel',lang);await pn.wait_for_timeout(600)
+                check(word in await body(pn),'P+Rail in Sprache '+lang)
+            await pn.select_option('#langsel','de')
+
         # --- iPhone im Browser: Anleitung für den Home-Bildschirm
         ph=await page(ua=IOS,init=None,w=375)
         await ph.goto(BASE)

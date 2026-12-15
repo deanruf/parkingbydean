@@ -28,7 +28,8 @@ small{color:#7F8DAD}</style></head>
 <li><b>swisstopo</b> (api3.geo.admin.ch): Adresssuche, dabei wird dein Suchbegriff übertragen</li>
 <li><b>Bund</b> (data.geo.admin.ch): Status der Ladestationen, nur wenn du «Laden» einschaltest</li>
 <li><b>OpenStreetMap Nominatim</b> (OpenStreetMap Foundation, Grossbritannien): nur wenn ein Link mit einer Adresse geöffnet wird (zum Beispiel aus einem Kalender-Termin) und swisstopo die Adresse nicht kennt. Übertragen wird der gesuchte Ort.</li>
-<li><b>transport.opendata.ch</b>: ÖV-Verbindungen, nur wenn du «Mit dem ÖV vergleichen» antippst. Dabei werden die Koordinaten der nächsten Haltestellen bei deinem Standort und beim Ziel übertragen.</li>
+<li><b>transport.opendata.ch</b>: ÖV-Verbindungen, nur wenn du «Mit dem ÖV vergleichen» oder «Mit P+Rail ausweichen» antippst. Dabei werden die Koordinaten der nächsten Haltestellen bei deinem Standort, bei den vorgeschlagenen Bahnhof-Parkplätzen und beim Ziel übertragen.</li>
+<li><b>Cloudflare</b> (Cloudflare Inc., USA): Der Server von Parking by Dean sammelt alle 15 Minuten die freien Plätze und liefert sie samt der Belegungsstatistik an die App (parkbydean-push.finestbydean.workers.dev). Beim Abruf wird wie bei jeder Internetverbindung deine IP-Adresse übertragen, der Server speichert sie nicht.</li>
 </ul>
 <p>Schriften und Programmbibliotheken liegen auf parkbydean.ch selbst, es werden keine Google-Dienste geladen. Tippst du auf «Route», «Outlook» oder «Google», öffnest du die Seite des jeweiligen Anbieters, und dessen Datenschutzbestimmungen gelten.</p>
 <h2>Mitteilungen</h2>

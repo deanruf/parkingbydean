@@ -1,4 +1,6 @@
-"""Speichert alle 15 Minuten die freien Plätze aus dem Parkleitsystem als Durchschnitt je Wochentag und halbe Stunde."""
+"""Statistik der freien Plätze je Wochentag und halbe Stunde.
+Gesammelt wird alle 15 Min. auf dem eigenen Server (worker/src). Dieser Lauf sichert dessen Statistik im Datenzweig.
+Antwortet der Server nicht, sammelt der Lauf wie früher selbst (Zürich: Parkleitsystem, sonst ParkenDD)."""
 import json,re,os,sys,datetime
 from zoneinfo import ZoneInfo
 sys.path.insert(0,os.path.dirname(__file__));from plsparse import get
@@ -6,8 +8,27 @@ OUT=sys.argv[1] if len(sys.argv)>1 else 'out'
 os.makedirs(OUT,exist_ok=True);P=os.path.join(OUT,'stats.json')
 try:S=json.load(open(P))
 except Exception:S={'v':1,'since':None,'runs':0,'g':{}}
-try:x=get('https://www.pls-zh.ch/plsFeed/rss').decode('utf-8','replace')
+SRV='https://parkbydean-push.finestbydean.workers.dev/data/'
+try:
+    W=json.loads(get(SRV+'stats.json',timeout=20));H=json.loads(get(SRV+'health.json',timeout=20))
+    age=(datetime.datetime.now(datetime.timezone.utc)-datetime.datetime.fromisoformat(W['at'])).total_seconds()
+    if age<3600 and W.get('runs',0)>=S.get('runs',0) and len(W.get('g',{}))>=0.9*len(S.get('g',{})):
+        zh=H.get('src',{}).get('zh',{});W['last_n']=(zh.get('n') or 0) if zh.get('fail')==0 else 0;W['srv']=1
+        json.dump(W,open(P,'w'),separators=(',',':'))
+        print('Statistik vom Server gesichert · Läufe',W['runs'],'· Parkhäuser',len(W['g']),'· Zürich',W['last_n'],'über',zh.get('via'));sys.exit(0)
+    print('Server-Statistik nicht übernommen: Alter',round(age),'s · Läufe',W.get('runs'),'<',S.get('runs'))
+except Exception as e:print('Server nicht erreichbar, sammle selbst:',repr(e)[:150])
+S.pop('srv',None)
+try:x=get('https://www.pls-zh.ch/plsFeed/rss',timeout=15).decode('utf-8','replace')
 except Exception as e:print('Zürich nicht erreichbar',repr(e)[:150]);x=''
+if not re.search(r'<pubDate>',x):                  # Ersatzquelle: ParkenDD liest dasselbe Parkleitsystem
+    try:
+        ZH=json.loads(re.search(r'export const ZH = (\{.*?\});',open(os.path.join(os.path.dirname(__file__),'..','worker','src','collect.js'),encoding='utf-8').read(),re.S).group(1))
+        d=json.loads(get('https://api.parkendd.de/Zuerich',timeout=15))
+        pub=datetime.datetime.fromisoformat(d['last_updated']).replace(tzinfo=datetime.timezone.utc).strftime('%a, %d %b %Y %H:%M:%S GMT')
+        x=''.join(f"<link>https://www.pls-zh.ch/?pid={ZH[l['name']]}</link>\n<description>{l['state']} / {l['free']}</description>\n<pubDate>{pub}</pubDate>\n" for l in d.get('lots',[]) if l.get('name') in ZH)
+        print('Zürich über ParkenDD, Stand',d['last_updated'],'UTC')
+    except Exception as e:print('ParkenDD nicht erreichbar',repr(e)[:150])
 now=datetime.datetime.now(ZoneInfo('Europe/Zurich'))
 slot=now.weekday()*48+now.hour*2+(now.minute>=30)
 n=0
