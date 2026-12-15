@@ -380,7 +380,7 @@ details[open] summary svg{transform:rotate(180deg)}
   <div id="grab">
     <div class="hd">
       <div><h1 id="h1">Parking by Dean</h1><p id="sub">Lade Live-Daten …</p></div>
-      <div class="live" id="live"><i></i><span>–</span></div>
+      <button class="live" id="live" aria-label="Datenstand"><i></i><span>–</span></button>
     </div>
   </div>
   <div id="body"></div>
@@ -1241,6 +1241,7 @@ function syncChips(){document.querySelectorAll('.chip').forEach(c=>c.setAttribut
 $('#body').addEventListener('keydown',e=>{if(e.target.id==='carnote'&&e.key==='Enter')e.target.blur()});
 $('#body').addEventListener('change',e=>{if(e.target.id==='carpic'){savePic(e.target.files&&e.target.files[0]);return}if(e.target.id==='carnote'&&S.car){S.car.note=e.target.value.trim().slice(0,60);store.set('car',S.car);return}if(e.target.id==='wtime'||e.target.id==='wday')readWhen();if(e.target.id==='vh'){S.vh=+e.target.value;store.set('vh',S.vh);renderDyn();drawGarages()}if(e.target.id==='langsel')setLang(e.target.value)});
 $('#carpill').addEventListener('click',()=>openCar());
+$('#live').addEventListener('click',()=>{S.view={t:'ds'};render();snapTo(1)});   // «live · 10:23» antippen zeigt den Datenstand
 $('#fcpill').addEventListener('click',()=>{S.at=null;atChanged()});
 $('#body').addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-pat]');if(!c)return;const[d,h]=c.dataset.pat.split(',').map(Number);patPick(d,h)});
 setInterval(fcPill,6e4);
@@ -1319,7 +1320,7 @@ function calcSnaps(){const h=sheet.offsetHeight;snaps=[Math.max(0,h-(grab.offset
 function setY(y,anim){curY=y;sheet.classList.toggle('anim',!!anim);sheet.style.setProperty('--y',y+'px');sheet.style.setProperty('--off',y+'px')}
 function snapTo(i){if(wide())return;snapI=i;calcSnaps();setY(snaps[i],true)}
 {let sy=0,start=0,drag=false,moved=false,lastY=0,lastT=0,vel=0;
-  grab.addEventListener('pointerdown',e=>{if(wide())return;drag=true;moved=false;sy=e.clientY;start=curY;lastY=e.clientY;lastT=e.timeStamp;vel=0;grab.setPointerCapture(e.pointerId)});
+  grab.addEventListener('pointerdown',e=>{if(wide()||e.target.closest('#live'))return;drag=true;moved=false;sy=e.clientY;start=curY;lastY=e.clientY;lastT=e.timeStamp;vel=0;grab.setPointerCapture(e.pointerId)});
   grab.addEventListener('pointermove',e=>{if(!drag)return;const dy=e.clientY-sy;if(Math.abs(dy)>4)moved=true;calcSnaps();setY(Math.min(snaps[0],Math.max(0,start+dy)),false);
     const dt=e.timeStamp-lastT;if(dt>0){vel=(e.clientY-lastY)/dt;lastY=e.clientY;lastT=e.timeStamp}});
   const end=()=>{if(!drag)return;drag=false;calcSnaps();
@@ -1386,6 +1387,8 @@ function langHTML(){return `<label class="langrow" data-notr><select class="lang
 function setLang(l){if(!LANGS[l])return;LANG=l;try{localStorage.setItem('pz.lang',JSON.stringify(l))}catch(e){}document.documentElement.lang=l;try{render(true);renderHead()}catch(e){}trDom(document.body);document.querySelectorAll('#langsel').forEach(x=>x.value=l)}
 document.documentElement.lang=LANG;trDom(document.body);trObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title']});
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+/* Neue Version: sobald sie bereitsteht, kurz nach dem Öffnen einmal neu laden (sonst erscheint sie erst beim übernächsten Öffnen) */
+if(navigator.serviceWorker){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&performance.now()<20000&&!document.querySelector('input:focus,select:focus')){rl=true;location.reload()}})}
 })();
 </script>
 </body>

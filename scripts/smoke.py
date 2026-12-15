@@ -112,8 +112,9 @@ async def main():
         await pn.goto(BASE+'?ziel=47.3712,8.5423&name=Paradeplatz')
         check(await ready(pn,"__pz.S.ch&&__pz.S.ch.srv===true&&(__pz.S.live['bs:test']||{}).free===42"),'freie Plätze der Städte kommen vom eigenen Server')
         check(await ready(pn,"__pz.S.zhVia==='pdd'&&(__pz.S.live.urania||{}).free===123&&__pz.S.liveErr===false",15000),'Zürich über den eigenen Server, wenn das Parkleitsystem nicht antwortet')
-        await ev(pn,"document.querySelector('[data-ds]').click()");await pn.wait_for_timeout(600)
-        t=await body(pn);check('Wie aktuell sind die Zahlen?' in t and 'Ersatzquelle ParkenDD' in t and '1 von 1 Parkhäusern melden' in t and 'aktuell' in t,'Datenstand je Stadt')
+        check(await ev(pn,"!!document.querySelector('[data-ds]')"),'Link «Datenstand» unten in der Liste')
+        await pn.click('#live');await pn.wait_for_timeout(700)
+        t=await body(pn);check('Wie aktuell sind die Zahlen?' in t and 'Ersatzquelle ParkenDD' in t and '1 von 1 Parkhäusern melden' in t and 'aktuell' in t,'«live» antippen öffnet den Datenstand je Stadt')
         check(await ev(pn,fits),'Datenstand passt in die Breite')
         await ev(pn,"document.querySelector('[data-back]').click()");await pn.wait_for_timeout(500)
         # Kosten-Uhr
