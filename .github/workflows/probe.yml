@@ -10,3 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/probe.py
+      - name: Sammelfunktionen des Servers gegen Python prüfen
+        run: |
+          mkdir -p out && curl -sf https://raw.githubusercontent.com/deanruf/parkingbydean/data/tar_ch.json -o out/tar_ch.json || true
+          python3 scripts/cities.py out > /dev/null 2>&1 || true
+          node scripts/compare.mjs out

@@ -15,6 +15,10 @@ class_name = "Watcher"
 name = "TERMINE"
 class_name = "Termine"
 
+[[durable_objects.bindings]]
+name = "SAMMLER"
+class_name = "Sammler"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Reminder"]
@@ -27,6 +31,10 @@ new_sqlite_classes = ["Watcher"]
 tag = "v3"
 new_sqlite_classes = ["Termine"]
 
-# alle 15 Min. den Sammellauf auf GitHub anstossen (nur wenn der Schlüssel GH_DISPATCH hinterlegt ist)
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["Sammler"]
+
+# alle 15 Min. freie Plätze sammeln (und den Lauf auf GitHub anstossen, falls der Schlüssel GH_DISPATCH hinterlegt ist)
 [triggers]
 crons = ["4,19,34,49 * * * *"]

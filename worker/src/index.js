@@ -2,6 +2,8 @@
 // Pro Gerät ein Durable Object mit Wecker (alarm): 10 Minuten vorher und beim Ablauf.
 // Gespeichert werden nur die Push-Adresse des Geräts, die Ablaufzeit und die beiden Texte.
 
+import { CITIES, city, zurich, addTar, bump, iso, slotOf, get } from './collect.js';
+
 const ORIGINS = ['https://parkbydean.ch', 'https://www.parkbydean.ch', 'http://localhost:8765'];
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 
@@ -101,19 +103,138 @@ export class Reminder {
 
 
 // ---------- Plan B: Parkhaus beobachten, bis man ankommt ----------
-const RAW_LIVE = 'https://raw.githubusercontent.com/deanruf/parkingbydean/data/live_ch.json';
-async function liveData(src) {
+const RAW = 'https://raw.githubusercontent.com/deanruf/parkingbydean/data/';
+const sammler = (env) => env.SAMMLER.get(env.SAMMLER.idFromName('ch'));
+async function liveData(env, src) {
   const out = {};
-  if (src === 'zh') {
-    const x = await (await fetch('https://www.pls-zh.ch/plsFeed/rss', { headers: { 'User-Agent': 'parkbydean-push' } })).text();
-    for (const m of x.matchAll(/<link>[^<]*pid=([\w-]+)[^<]*<\/link>\s*<description>\s*([^\s<\/]+)\s*\/\s*([^\s<]+)/g))
-      out[m[1]] = { s: m[2], f: /^\d+$/.test(m[3]) && m[2] === 'open' ? +m[3] : null };
-  } else {
-    const d = await (await fetch(RAW_LIVE + '?t=' + Date.now(), { cf: { cacheTtl: 60 } })).json();
+  if (src === 'zh') { for (const [id, l] of Object.entries((await zurich()).lots)) out[id] = { s: l.s, f: l.f } }   // Parkleitsystem, sonst ParkenDD
+  else {
+    let r = await sammler(env).fetch('https://do/live_ch');                       // eigener Stand, höchstens 15 Min. alt
+    if (!r.ok) r = await fetch(RAW + 'live_ch.json?t=' + Date.now(), { cf: { cacheTtl: 60 } });
+    const d = await r.json();
     for (const c of Object.values(d.c || {})) for (const l of c.lots || []) out[l.id] = { s: l.s || 'open', f: l.f ?? null };
   }
   return out;
 }
+
+// ---------- Sammler: freie Plätze aller Städte alle 15 Min., Statistik je Wochentag und halbe Stunde ----------
+// Ein einziges Objekt. Jede Quelle läuft als eigener Aufruf (/run/<quelle>), damit keine die anderen aufhält.
+// Speicher: c:<stadt> (Text, fertiges JSON), g:<parkhaus> und e:<parkhaus> (Text), h:<quelle> (Zustand), meta, tarch, memo:<stadt>.
+const chunks = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o };
+export class Sammler {
+  constructor(state, env) { this.state = state; this.env = env; this.mem = {} }
+  async fetch(req) {
+    const u = new URL(req.url), p = u.pathname;
+    if (p === '/seed') return json(await this.seed(+u.searchParams.get('part') || 0));
+    if (p.startsWith('/run/')) return json(await this.run(p.slice(5)));
+    if (p === '/done') return json(await this.done());
+    if (p === '/due') { const m = (await this.state.storage.get('meta')) || {}; return json({ due: !m.ms || Date.now() - m.ms > 10 * 60e3 }) }
+    if (p === '/live_ch') return this.cached('live', 45e3, () => this.liveCh());
+    if (p === '/live_zh') return this.cached('zh', 45e3, () => this.state.storage.get('c:zh'));
+    if (p === '/stats') return this.cached('stats', 10 * 60e3, () => this.stats());
+    if (p === '/health') return this.cached('health', 45e3, () => this.health());
+    return json({ error: 'pfad' }, 404);
+  }
+  async cached(name, ttl, fn) {                              // fertigen Text kurz im Arbeitsspeicher halten
+    const c = this.mem[name];
+    if (c && Date.now() - c.t < ttl) return new Response(c.v, { headers: { 'Content-Type': 'application/json' } });
+    const v = await fn();
+    if (v == null) return json({ error: 'noch keine Daten' }, 503);
+    this.mem[name] = { t: Date.now(), v };
+    return new Response(v, { headers: { 'Content-Type': 'application/json' } });
+  }
+  async seed(part) {                                         // einmalig: bisherige Statistik vom Datenzweig übernehmen (in zwei Hälften)
+    const st = this.state.storage;
+    if (await st.get('seeded')) return { seeded: true };
+    const S = await (await get(RAW + 'stats.json?t=' + Date.now(), 15000)).json();
+    const ids = Object.keys(S.g || {}).sort(), half = Math.ceil(ids.length / 2), mine = part ? ids.slice(half) : ids.slice(0, half), o = {};
+    for (const id of mine) { o['g:' + id] = JSON.stringify(S.g[id]); if (S.e && S.e[id]) o['e:' + id] = JSON.stringify(S.e[id]) }
+    for (const c of chunks(Object.entries(o), 100)) await st.put(Object.fromEntries(c));
+    if (part) { await st.put('meta', { since: S.since || null, runs: S.runs || 0, bf: S.bf || null }); await st.put('seeded', iso(Date.now())) }
+    return { part, n: mine.length };
+  }
+  async tar() {                                              // Tarife der Städte aus dem nächtlichen Abgleich, alle 6 Std. neu holen
+    const st = this.state.storage;
+    let t = this.tarch || (await st.get('tarch'));
+    if (!t || Date.now() - t.ms > 6 * 36e5) {
+      try { t = { ms: Date.now(), d: await (await get(RAW + 'tar_ch.json?t=' + Date.now(), 12000)).json() }; await st.put('tarch', t) } catch (e) { }
+    }
+    this.tarch = t;
+    return t ? t.d : null;
+  }
+  async run(key) {
+    const st = this.state.storage, now = Date.now();
+    let free, via = null;                                    // free: [Parkhaus, freie Plätze] für die Statistik
+    try {
+      if (key === 'zh') {
+        const z = await zurich(); via = z.via;
+        await st.put('c:zh', JSON.stringify({ at: iso(now), via, lots: z.lots }));
+        free = Object.entries(z.lots).filter(([, l]) => l.f != null && !(l.ts && now - l.ts > 36e5)).map(([id, l]) => [id, l.f]);   // über 1 Std. alte Meldung nicht zählen
+      } else if (CITIES[key]) {
+        const memo = (await st.get('memo:' + key)) || {}, at0 = memo.at;
+        const L = addTar(await city(key, memo), await this.tar());
+        if (memo.at !== at0) await st.put('memo:' + key, memo);
+        if (!L.length) throw new Error('keine Parkhäuser');
+        await st.put('c:' + key, JSON.stringify({ n: CITIES[key][0], lots: L }));
+        free = L.filter((l) => l.f != null && !(l.ts && now - Date.parse(l.ts) > 72e5)).map((l) => [l.id, Math.trunc(l.f)]);
+      } else return { error: 'quelle' };
+    } catch (e) {
+      const h = (await st.get('h:' + key)) || {};
+      await st.put('h:' + key, { ...h, fail: (h.fail || 0) + 1, err: String(e).slice(0, 120), tried: iso(now) });
+      this.mem = {};
+      return { key, ok: false, err: String(e).slice(0, 120) };
+    }
+    const h0 = (await st.get('h:' + key)) || {}, count = !!(await st.get('seeded')) && !(h0.ms && now - h0.ms < 5 * 60e3);   // nicht doppelt zählen
+    if (count && free.length) {
+      const slot = slotOf(now);
+      for (const part of chunks(free, 50)) {
+        const have = await st.get(part.flatMap(([id]) => ['g:' + id, 'e:' + id])), o = {};
+        for (const [id, f] of part) {
+          const G = JSON.parse(have.get('g:' + id) || '{}'), E = JSON.parse(have.get('e:' + id) || '[0,0]'), n0 = E[1];
+          bump(G, E, slot, f);
+          o['g:' + id] = JSON.stringify(G); if (E[1] !== n0) o['e:' + id] = JSON.stringify(E);
+        }
+        await st.put(o);
+      }
+    }
+    await st.put('h:' + key, { fail: 0, ok: iso(now), ms: count ? now : h0.ms || 0, via, n: free.length });
+    this.mem = {};
+    return { key, ok: true, via, n: free.length, counted: count };
+  }
+  async done() {
+    const st = this.state.storage, m = (await st.get('meta')) || {}, now = Date.now();
+    await st.put('meta', { ...m, since: m.since || iso(now), runs: (m.runs || 0) + 1, at: iso(now), ms: now });
+    this.mem = {};
+    return { ok: true };
+  }
+  async liveCh() {
+    const st = this.state.storage, meta = (await st.get('meta')) || {}, parts = [], ok = [], stand = {};
+    for (const [k, v] of await st.list({ prefix: 'c:' })) if (k !== 'c:zh') parts.push(JSON.stringify(k.slice(2)) + ':' + v);
+    if (!parts.length) return null;
+    for (const [k, v] of await st.list({ prefix: 'h:' })) { if (k === 'h:zh') continue; if (v.fail === 0) ok.push(k.slice(2)); stand[k.slice(2)] = v.ok || null }
+    return `{"at":${JSON.stringify(meta.at || iso(Date.now()))},"ok":${JSON.stringify(ok)},"st":${JSON.stringify(stand)},"c":{${parts.join(',')}}}`;
+  }
+  async stats() {
+    const st = this.state.storage;
+    if (!(await st.get('seeded'))) return null;
+    const meta = (await st.get('meta')) || {}, part = (m) => [...m].map(([k, v]) => JSON.stringify(k.slice(2)) + ':' + v).join(',');
+    return `{"v":1,"since":${JSON.stringify(meta.since || null)},"runs":${meta.runs || 0},"at":${JSON.stringify(meta.at || null)},"bf":${JSON.stringify(meta.bf || null)},"g":{${part(await st.list({ prefix: 'g:' }))}},"e":{${part(await st.list({ prefix: 'e:' }))}}}`;
+  }
+  async health() {
+    const st = this.state.storage, meta = (await st.get('meta')) || {}, o = {};
+    for (const [k, v] of await st.list({ prefix: 'h:' })) o[k.slice(2)] = { ok: v.ok || null, fail: v.fail || 0, via: v.via || undefined, n: v.n, err: v.fail ? v.err : undefined };
+    return JSON.stringify({ at: meta.at || null, runs: meta.runs || 0, seeded: (await st.get('seeded')) || null, src: o });
+  }
+}
+async function collectAll(env) {
+  const s = sammler(env), call = (p) => s.fetch('https://do' + p).then((r) => r.json()).catch((e) => ({ err: String(e).slice(0, 120) }));
+  const sd = await call('/seed?part=0');
+  if (!sd.seeded && sd.n != null) await call('/seed?part=1');
+  const res = await Promise.all(['zh', ...Object.keys(CITIES)].map((k) => call('/run/' + k)));
+  await call('/done');
+  return res;
+}
+
 const fill = (t, o) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
 export class Watcher {
   constructor(state, env) { this.state = state; this.env = env }
@@ -129,7 +250,7 @@ export class Watcher {
     if (!r) return;
     if (Date.now() > r.until) { await this.state.storage.deleteAll(); return }
     let d = null;
-    try { d = await liveData(r.w.src) } catch (e) { }
+    try { d = await liveData(this.env, r.w.src) } catch (e) { }
     const t = d && d[r.w.id];
     if (t && (t.s !== 'open' || (t.f != null && t.f <= r.w.min))) {
       const alt = (r.w.alts || []).map((a) => ({ ...a, f: d[a.id] && d[a.id].s === 'open' ? d[a.id].f : null })).find((a) => a.f != null && a.f >= Math.max(10, r.w.min * 2));
@@ -194,7 +315,7 @@ export class Termine {
       r.sent[it.id] = t;
       if (now - (t - it.lead * 60e3) > 15 * 60e3) continue;           // zu spät, nicht mehr schicken
       const live = {};
-      for (const src of [...new Set(it.c.map((x) => x.src))]) { try { cache[src] = cache[src] || await liveData(src) } catch (e) { cache[src] = {} } Object.assign(live, cache[src]) }
+      for (const src of [...new Set(it.c.map((x) => x.src))]) { try { cache[src] = cache[src] || await liveData(this.env, src) } catch (e) { cache[src] = {} } Object.assign(live, cache[src]) }
       const { best, alt } = pickGarage(it.c, live);
       const title = fill(r.tpl.title, { n: it.n, t: it.hm });
       const body = best ? fill(r.tpl.body, { g: best.n, f: best.f, d: best.d }) + (alt ? fill(r.tpl.alt, { a: alt.n, af: alt.f }) : '') : fill(r.tpl.none, { n: it.n });
@@ -208,9 +329,10 @@ export class Termine {
 
 // ---------- Schnittstelle für die App ----------
 export default {
-  // Alle 15 Min.: den Sammellauf auf GitHub anstossen. GitHub selbst startet ihn trotz Zeitplan nur etwa stündlich.
+  // Alle 15 Min.: freie Plätze aller Städte sammeln. GitHub startet seinen eigenen Zeitplan nur noch wenige Male am Tag.
   async scheduled(event, env) {
-    if (!env.GH_DISPATCH) return;                 // Schlüssel noch nicht hinterlegt
+    try { console.log('Sammeln', JSON.stringify(await collectAll(env))) } catch (e) { console.log('Sammeln fehlgeschlagen', String(e)) }
+    if (!env.GH_DISPATCH) return;                 // zusätzlich den Lauf auf GitHub anstossen, falls der Schlüssel hinterlegt ist
     const r = await fetch('https://api.github.com/repos/deanruf/parkingbydean/actions/workflows/data.yml/dispatches', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.GH_DISPATCH, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'parkbydean-push', 'Content-Type': 'application/json' },
@@ -222,10 +344,19 @@ export default {
     if (req.method === 'OPTIONS') return cors(req, new Response(null, { status: 204 }));
     const url = new URL(req.url);
     const res = await (async () => {
+      const dm = url.pathname.match(/^\/data\/(live_ch|live_zh|stats|health)\.json$/);      // öffentliche Daten für die App
+      if (dm && req.method === 'GET') {
+        const r = await sammler(env).fetch('https://do/' + dm[1]);
+        return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=' + (dm[1] === 'stats' ? 300 : 30), 'Access-Control-Allow-Origin': '*' } });
+      }
+      if (url.pathname === '/data/run' && req.method === 'GET') {                  // Prüfhilfe: sofort sammeln, höchstens alle 10 Min.
+        if (!(await (await sammler(env).fetch('https://do/due')).json()).due) return json({ error: 'erst vor Kurzem gesammelt' }, 429);
+        return json(await collectAll(env));
+      }
       if (url.pathname === '/key' && req.method === 'GET') return json({ key: (await vapidKeys(env)).pub });
       if (url.pathname === '/cron' && req.method === 'GET') return json({ on: !!env.GH_DISPATCH });   // stösst der Server den Sammellauf an?
       if (url.pathname === '/live' && req.method === 'GET') {          // Prüfhilfe: liest der Server die Daten?
-        const d = await liveData(url.searchParams.get('src') === 'ch' ? 'ch' : 'zh');
+        const d = await liveData(env, url.searchParams.get('src') === 'ch' ? 'ch' : 'zh');
         return json({ n: Object.keys(d).length, x: d[url.searchParams.get('id')] || null });
       }
       const w = url.pathname.match(/^\/w\/([A-Za-z0-9_-]{16,64})$/);
