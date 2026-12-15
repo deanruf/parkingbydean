@@ -41,6 +41,13 @@ async def main():
         check('Empfehlung' in await body(pg),'Liste mit Empfehlung')
         check(await ev(pg,fits),'Liste passt in die Breite')
 
+        # --- Kartenansicht: Luftbild als Standard, eigene Wahl bleibt
+        check(await ev(pg,"document.body.dataset.ms==='photo'&&JSON.parse(localStorage.getItem('pz.ms'))==='photo'"),'Luftbild ist die Standardansicht')
+        await pg.click('#msbtn');await pg.wait_for_timeout(300);await pg.click('#msmenu [data-ms="dark"]');await pg.wait_for_timeout(500)
+        await pg.reload();await ready(pg,"document.querySelectorAll('.gm').length>=10&&!!document.querySelector('[data-g]')")
+        check(await ev(pg,"document.body.dataset.ms==='dark'"),'selbst gewählte Kartenansicht bleibt nach dem Neuladen')
+        await pg.click('#msbtn');await pg.wait_for_timeout(300);await pg.click('#msmenu [data-ms="photo"]');await pg.wait_for_timeout(500)
+
         # --- Muster: Raster, Zeit antippen, Karte zeigt Erwartung
         has=await ready(pg,"document.querySelectorAll('.patc rect').length===168",8000)
         check(has,'«Wann hat es hier Platz?» mit Wochenraster')

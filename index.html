@@ -529,7 +529,9 @@ function near(lat,lng,r){const out=[];if(!streetReady)return out;const dLat=r/11
 /* ---------- map ---------- */
 const map=L.map('map',{zoomControl:false,attributionControl:true,minZoom:7,maxZoom:19,maxBounds:[[45.6,5.6],[48.1,10.8]],maxBoundsViscosity:.8,zoomSnap:.5,tap:false}).setView(store.get('c',CENTER),store.get('z',14.5));
 map.attributionControl.setPrefix('');
-let MS=store.get('ms','dark');if(!['dark','light','photo'].includes(MS))MS='dark';
+/* Kartenansicht: Luftbild ist der Standard. Wer selbst eine andere Ansicht wählt, behält sie. (Einmalige Umstellung für bestehende Geräte: msv) */
+let MS=store.get('ms','photo');if(!store.get('msv',0)){MS='photo';store.set('ms','photo');store.set('msv',1)}
+if(!['dark','light','photo'].includes(MS))MS='photo';
 const OFM_ATTR='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Daten: Stadt Zürich',
   TOPO_ATTR='Karte © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> · Daten: Stadt Zürich',
   IMG='https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg';
