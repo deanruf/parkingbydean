@@ -52,6 +52,7 @@ async def main():
         has=await ready(pg,"document.querySelectorAll('.patc rect').length===168",8000)
         check(has,'«Wann hat es hier Platz?» mit Wochenraster')
         if has:
+            await ev(pg,"document.querySelector('details[data-sec=pat]').open=true");await pg.wait_for_timeout(200)
             await pg.click('.patd summary');await pg.wait_for_timeout(300)
             check(await ev(pg,"document.querySelector('.patd').open&&document.querySelector('.patc svg').getBoundingClientRect().height>60"),'Wochenraster klappt auf')
             await ev(pg,"document.querySelector('.patc rect[data-pat=\"5,14\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");await pg.wait_for_timeout(1000)
@@ -87,21 +88,31 @@ async def main():
         await ev(pg,"__pz.S.car.start-=6e5")      # unter 2 Minuten wird nichts in den Verlauf geschrieben
         await ev(pg,"document.querySelector('[data-carclear]').click()");await pg.wait_for_timeout(700)
         check(await ev(pg,"localStorage.getItem('pz.car')==='null'&&document.querySelector('#carpill').hidden"),'Weggefahren')
+        await ev(pg,"document.querySelector('[data-more]').click()");await pg.wait_for_timeout(500)
+        check(await ev(pg,"['data-log','data-tm','data-ds','data-intro','data-siri'].every(a=>document.querySelector('.menu ['+a+']'))&&!!document.querySelector('#navsel')&&!!document.querySelector('#vh')&&!!document.querySelector('#langsel')"),'Seite «Mehr» mit Verlauf, Terminen, Einstellungen und Hilfe')
+        check(await ev(pg,fits),'Seite «Mehr» passt in die Breite')
+        await pg.select_option('#navsel','a');await pg.wait_for_timeout(200)
+        check(await ev(pg,"__pz.navUrl('47.1,8.2').startsWith('https://maps.apple.com/')&&__pz.navUrl('47.1,8.2','w').includes('dirflg=w')"),'Karten-App einmal wählen: Apple Karten')
+        await pg.select_option('#navsel','g');await pg.wait_for_timeout(200)
+        check(await ev(pg,"__pz.navUrl('47.1,8.2').startsWith('https://www.google.com/maps/dir/')"),'Karten-App: zurück auf Google Maps')
         await ev(pg,"document.querySelector('[data-log]').click()");await pg.wait_for_timeout(600)
         check(await ev(pg,"(JSON.parse(localStorage.getItem('pz.log')||'[]')).length")==1 and 'Parkverlauf' in await body(pg),'Parkverlauf hat den Eintrag')
         await ev(pg,"document.querySelector('[data-back]').click()");await pg.wait_for_timeout(500)
 
         # --- Sprachen
         for lang,word in [('en','Recommendation'),('fr','Recommandation'),('it','Consiglio')]:
-            await pg.select_option('#langsel',lang);await pg.wait_for_timeout(700)
+            await ev(pg,"__pz.setLang('"+lang+"')");await pg.wait_for_timeout(700)
             check(word in await body(pg),'Sprache '+lang)
-        await pg.select_option('#langsel','de')
+        await ev(pg,"__pz.setLang('de')")
 
         # --- Bern: Parkhäuser und Strassenparkplätze
         await pg.goto(BASE+'?ziel=46.9479,7.4446&name=Bern')
         await ready(pg,"/Empfehlung/.test(document.querySelector('#body').innerText)&&/Parkhäuser/.test(document.querySelector('#body').innerText)")
         t=await body(pg);check('Empfehlung' in t and 'Parkhäuser' in t,'Bern: Parkhäuser')
-        check(await ready(pg,"/Blaue Zone|gebührenpflichtig/.test(document.querySelector('#body').innerText)",15000),'Bern: Strassenparkplätze')
+        check(await ready(pg,"/Blaue Zone|gebührenpflichtig/.test(document.querySelector('#body details[data-sec=street]').textContent)",15000),'Bern: Strassenparkplätze (Abschnitt «Auf der Strasse»)')
+        await ev(pg,"document.querySelector('details[data-sec=street] summary').click()");await pg.wait_for_timeout(300)
+        check(await ev(pg,"document.querySelector('details[data-sec=street]').open&&JSON.parse(localStorage.getItem('pz.sec')).street===1&&document.querySelector('#streetcard').getBoundingClientRect().height>40"),'Abschnitt klappt auf und bleibt gemerkt')
+        check(await ev(pg,fits),'offener Abschnitt passt in die Breite')
 
         # --- Daten vom eigenen Server, Zürich über den Ersatzweg, Datenstand, Kosten-Uhr, Ausweichen mit P+Rail
         import json,time
@@ -119,9 +130,11 @@ async def main():
         await pn.goto(BASE+'?ziel=47.3712,8.5423&name=Paradeplatz')
         check(await ready(pn,"__pz.S.ch&&__pz.S.ch.srv===true&&(__pz.S.live['bs:test']||{}).free===42"),'freie Plätze der Städte kommen vom eigenen Server')
         check(await ready(pn,"__pz.S.zhVia==='pdd'&&(__pz.S.live.urania||{}).free===123&&__pz.S.liveErr===false",15000),'Zürich über den eigenen Server, wenn das Parkleitsystem nicht antwortet')
-        check(await ev(pn,"!!document.querySelector('[data-ds]')"),'Link «Datenstand» unten in der Liste')
+        await ev(pn,"document.querySelector('[data-more]').click()");await pn.wait_for_timeout(500)
+        check(await ev(pn,"!!document.querySelector('.menu [data-ds]')"),'«Datenstand» steht unter «Mehr»')
         check(await ev(pn,"(document.querySelector('a[data-fb]')||{}).href||''")=='mailto:feedback@parkbydean.ch?subject=Feedback%20zu%20Parking%20by%20Dean','Feedback-Link öffnet ein Mail')
-        check(await ev(pn,fits),'Fusszeile mit Feedback passt in die Breite')
+        check(await ev(pn,fits),'Seite «Mehr» mit Feedback passt in die Breite')
+        await ev(pn,"document.querySelector('[data-back]').click()");await pn.wait_for_timeout(500)
         await pn.click('#live');await pn.wait_for_timeout(700)
         t=await body(pn);check('Wie aktuell sind die Zahlen?' in t and 'Ersatzquelle ParkenDD' in t and '1 von 1 Parkhäusern melden' in t and 'aktuell' in t,'«live» antippen öffnet den Datenstand je Stadt')
         check(await ev(pn,fits),'Datenstand passt in die Breite')
@@ -145,14 +158,34 @@ async def main():
             check(ok and 'Min. mit dem ÖV bis zum Ziel' in await body(pn),'P+Rail-Vorschläge mit Fahrzeit')
             check(await ev(pn,fits),'P+Rail-Vorschläge passen in die Breite')
             for lang,word in [('en','min by public transport'),('fr','min en transports publics'),('it','min con i mezzi pubblici')]:
-                await pn.select_option('#langsel',lang);await pn.wait_for_timeout(600)
+                await ev(pn,"__pz.setLang('"+lang+"')");await pn.wait_for_timeout(600)
                 check(word in await body(pn),'P+Rail in Sprache '+lang)
-            await pn.select_option('#langsel','de')
+            await ev(pn,"__pz.setLang('de')")
 
         # --- iPhone im Browser: Anleitung für den Home-Bildschirm
         ph=await page(ua=IOS,init=None,w=375)
         await ph.goto(BASE)
-        check(await ready(ph,"document.querySelectorAll('#intro .hs li').length===3",8000),'iPhone: Anleitung für den Home-Bildschirm')
+        check(await ready(ph,"document.querySelectorAll('#intro .how li').length===3&&!!document.querySelector('#intro [data-tohome]')",8000),'iPhone: Einführung auf einer Seite')
+        check(await ev(ph,"(()=>{const b=document.querySelector('#intro .box').getBoundingClientRect();return b.width<=375&&[...document.querySelectorAll('#intro button')].every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().height>=44)})()"),'Einführung: Knöpfe ganz lesbar und gross genug')
+        await ph.click('#intro [data-tohome]')
+        check(await ready(ph,"document.querySelectorAll('#intro .hs li').length===3",8000),'iPhone: Anleitung für den Home-Bildschirm auf Wunsch')
+        await ph.click('#intro [data-next]');await ph.wait_for_timeout(400)
+        # --- Liste: kurz, Empfehlung im Bild, Tippflächen und Schrift
+        await ph.goto(BASE+'?ziel=47.3696,8.5392&name=Paradeplatz');await ready(ph,"!!document.querySelector('#body .rec .acts')&&document.querySelectorAll('#body [data-g]').length>=6")
+        await ph.wait_for_timeout(900)
+        check(await ev(ph,"(()=>{const a=document.querySelector('#body .rec .acts').getBoundingClientRect();return a.bottom<=innerHeight&&a.top>0})()"),'Empfehlung mit «Route starten» ist ohne Scrollen sichtbar')
+        n=await ev(ph,"document.querySelectorAll('#dyn > button.g').length");check(n==6,'Liste zeigt die 6 nächsten Parkhäuser ('+str(n)+')')
+        await ev(ph,"document.querySelector('[data-allg]').click()");await ph.wait_for_timeout(400)
+        check(await ev(ph,"document.querySelectorAll('#dyn > button.g').length>6&&document.querySelector('[data-allg]').getAttribute('aria-expanded')==='true'"),'«Alle Parkhäuser anzeigen» zeigt den Rest')
+        await ev(ph,"document.querySelector('[data-allg]').click()");await ph.wait_for_timeout(300)
+        check(await ev(ph,"document.querySelector('#planbox').hidden&&/2 Std[.]/.test(document.querySelector('#plantxt').textContent)&&/ab jetzt/.test(document.querySelector('#plantxt').textContent)"),'Parkdauer und Ankunft in einer Zeile')
+        await ph.click('[data-plan]');await ph.wait_for_timeout(300);await ph.click('#planbox [data-dur="4"]');await ph.wait_for_timeout(400)
+        check(await ev(ph,"!document.querySelector('#planbox').hidden&&/4 Std[.]/.test(document.querySelector('#plantxt').textContent)&&/4 Std[.]/.test(document.querySelector('.rec .rs').textContent)"),'Zeile öffnet sich, neue Parkdauer wirkt sofort')
+        MEAS="(()=>{const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!e.closest('[hidden]')&&!e.closest('details:not([open]) > :not(summary)')};const sm=[],tg=[];document.querySelectorAll('#sheet *,#top *').forEach(e=>{if(!vis(e))return;for(const n of e.childNodes)if(n.nodeType===3&&n.textContent.trim()){if(parseFloat(getComputedStyle(e).fontSize)<12)sm.push(n.textContent.trim().slice(0,16));break}});document.querySelectorAll('#sheet button,#sheet a,#sheet select,#sheet input,#sheet summary,#top button,.chip').forEach(e=>{if(!vis(e))return;const r=e.getBoundingClientRect();if(r.height<43.5||r.width<43.5)tg.push((e.id||e.className||e.tagName)+' '+Math.round(r.width)+'x'+Math.round(r.height))});return JSON.stringify({sm,tg})})()"
+        for name,go in [('Liste',"document.querySelectorAll('details.sec').forEach(d=>d.open=true)"),('Parkhaus',"__pz.openGarage('urania')"),('Mehr',"__pz.backToList();document.querySelector('[data-more]').click()"),('Datenstand',"document.querySelector('.menu [data-ds]').click()"),('Parkverlauf',"__pz.backToList();document.querySelector('[data-more]').click();document.querySelector('.menu [data-log]').click()"),('Feste Termine',"__pz.backToList();document.querySelector('[data-more]').click();document.querySelector('.menu [data-tm]').click()")]:
+            await ev(ph,go);await ph.wait_for_timeout(700);m=json.loads(await ev(ph,MEAS))
+            check(not m['sm'] and not m['tg'],name+': keine Schrift unter 12 px, alle Tippflächen mind. 44 px '+(json.dumps(m,ensure_ascii=False)[:300] if m['sm'] or m['tg'] else ''))
+            check(await ev(ph,fits),name+' passt bei 375 px in die Breite')
         check(not errs,'keine Skriptfehler '+'; '.join(errs[:3]))
         await b.close()
 asyncio.run(main());srv.shutdown()
